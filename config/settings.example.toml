@@ -1,0 +1,8 @@
+[process]
+name = "ventas-interno"
+version = "0.1.0"
+environment = "local"
+
+[execution]
+strict_mode = true
+log_level = "INFO"
