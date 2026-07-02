@@ -1,0 +1,17 @@
+[paths]
+input_root = "C:/RUTA/LOCAL/INSUMOS"
+output_root = "C:/RUTA/LOCAL/SALIDAS"
+
+[data]
+raw = "data/raw"
+staging = "data/staging"
+processed = "data/processed"
+final = "data/final"
+
+[reports]
+validation = "reports/validation"
+audit = "reports/audit"
+excel = "reports/excel"
+
+[logs]
+root = "logs"

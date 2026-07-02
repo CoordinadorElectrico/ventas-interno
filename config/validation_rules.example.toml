@@ -1,0 +1,17 @@
+[required_files]
+balance_definitivo = true
+
+[required_sheets]
+balance_asignacion_dx = "Asignación DX"
+
+[required_columns.asignacion_dx]
+bloque_regulado = "Bloque Regulado"
+suministrador = "Suministrador"
+kwh_punto_suministro = "kWh Punto Suministro 1"
+porcentaje = "%"
+fisico_kwh = "Físico [KWh]"
+monetario_clp = "Monetario [$]"
+
+[thresholds]
+fisico_vs_punto_min_ratio = 0.85
+fisico_vs_punto_max_ratio = 1.02

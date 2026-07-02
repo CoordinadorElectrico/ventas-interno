@@ -1,0 +1,15 @@
+[units]
+regulated_input_energy = "kWh"
+regulated_output_energy = "MWh"
+
+[ventar]
+standard_energy_field = "kWh Punto Suministro 1"
+physical_energy_field = "Físico [KWh]"
+standard_formula = "kwh_punto_suministro / 1000"
+mataquito_formula = "-fisico_kwh / 1000"
+
+[exceptions.mataquito]
+enabled = true
+empresa = "MATAQUITO"
+tipo_calculo = "R"
+description = "Para Mataquito, cuando aplica excepción, usar Físico [KWh] con signo invertido y convertir a MWh."
