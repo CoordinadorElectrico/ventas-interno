@@ -1,67 +1,102 @@
+# =============================================================================
 # Python
+# =============================================================================
+
 .venv/
 venv/
 __pycache__/
 *.py[cod]
 *$py.class
+
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+
 .coverage
 coverage.xml
 htmlcov/
 
-# Variables locales
+
+# =============================================================================
+# Variables de entorno y configuración local
+# =============================================================================
+
 .env
 .env.*
 
-# Datos productivos
+/config/*.local.toml
+/config/local/
+
+/config/runs/*.local.toml
+/config/runs/*.private.toml
+
+
+# =============================================================================
+# Datos productivos locales
+# =============================================================================
+
 /data/raw/**/*
 /data/staging/**/*
 /data/processed/**/*
 /data/final/**/*
 
-# Permitir mantener carpetas vacías con .gitkeep
+# Permitir mantener carpetas vacías versionadas
 !/data/raw/.gitkeep
 !/data/staging/.gitkeep
 !/data/processed/.gitkeep
 !/data/final/.gitkeep
 
-# Reportes y logs generados
+
+# =============================================================================
+# Reportes, auditorías y logs generados
+# =============================================================================
+
 /reports/validation/**/*
 /reports/audit/**/*
 /reports/excel/**/*
 /logs/**/*
 
+# Permitir mantener carpetas vacías versionadas
 !/reports/validation/.gitkeep
 !/reports/audit/.gitkeep
 !/reports/excel/.gitkeep
 !/logs/.gitkeep
 
-# Bases locales
+
+# =============================================================================
+# Bases de datos locales
+# =============================================================================
+
 *.duckdb
 *.sqlite
 *.db
 
-# Excel temporales
+
+# =============================================================================
+# Archivos temporales de Excel y sistema
+# =============================================================================
+
 ~$*.xlsx
 ~$*.xlsm
 ~$*.xls
 *.tmp
 
-# Outputs locales generados en la raíz del repo
+.DS_Store
+Thumbs.db
+
+
+# =============================================================================
+# Artefactos locales generados
+# =============================================================================
+
 /outputs/
 /dist/
 /build/
 
+
+# =============================================================================
 # IDE
+# =============================================================================
+
 .vscode/
 .idea/
-
-# Sistema
-.DS_Store
-Thumbs.db
-
-# Configuración local no versionada
-/config/*.local.toml
-/config/local/
