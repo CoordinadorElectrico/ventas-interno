@@ -1,213 +1,379 @@
-# Diccionario de datos regulados v0.1
+# Diccionario de datos regulados
 
-Este documento describe los campos usados en el procesamiento de ventas reguladas para la versión `v0.1`.
+## Objetivo
 
-La versión `v0.1` se construye por etapas:
+Este documento define los campos utilizados en el flujo v0.1 de Ventas Interno para ventas reguladas.
 
-1. Ingesta cruda desde la hoja `Asignación DX`.
-2. Normalización de regulados.
-3. Cálculo `VENTAR`.
-4. Excepción Mataquito configurable.
-5. Homologaciones reguladas.
-6. Salida mensual/anual regulada.
+El objetivo es mantener un contrato claro entre las etapas de:
 
-Este documento separa los campos por etapa para evitar mezclar datos crudos, datos normalizados, datos calculados y datos finales.
-
----
-
-## 1. Campos crudos de entrada desde Balance Asignación DX
-
-Estos campos provienen directamente de la hoja `Asignación DX` del archivo `Balance_YYMMD.xlsm`.
-
-| Campo origen | Descripción |
-|---|---|
-| `Bloque Regulado` | Bloque regulado informado en el Balance. |
-| `Suministrador` | Suministrador informado en el Balance. |
-| `kWh Punto Suministro 1` | Energía en kWh informada para el punto de suministro 1. |
-| `%` | Porcentaje de asignación informado en la hoja `Asignación DX`. |
-| `Físico [KWh]` | Energía física en kWh. Puede venir con signo negativo por convención de retiro. |
-| `Monetario [$]` | Monto monetario en pesos chilenos. |
+```text
+ingesta
+normalización
+homologación
+cálculo VENTAR
+salida regulada
+```
 
 ---
 
-## 2. Dataset crudo de ingesta: `raw_asignacion_dx`
+## Orden operacional recomendado v0.1
 
-Este dataset corresponde a la salida de la función de ingesta `read_asignacion_dx()`.
+El flujo recomendado es:
 
-Todavía conserva los nombres originales del Excel. Su objetivo es representar fielmente lo leído desde el archivo Balance, agregando metadatos mínimos de trazabilidad.
+```text
+read_asignacion_dx()
+-> normalize_regulados()
+-> homologate_regulados()
+-> calculate_ventar()
+-> salida regulada
+```
 
-| Campo | Tipo esperado | Descripción |
-|---|---|---|
-| `Bloque Regulado` | texto | Bloque regulado leído desde la hoja `Asignación DX`. |
-| `Suministrador` | texto | Suministrador original leído desde la hoja `Asignación DX`. |
-| `kWh Punto Suministro 1` | crudo | Energía leída desde Excel. En esta etapa aún no se fuerza la conversión numérica final. |
-| `%` | crudo | Porcentaje leído desde Excel. |
-| `Físico [KWh]` | crudo | Energía física leída desde Excel. |
-| `Monetario [$]` | crudo | Monto monetario leído desde Excel. |
-| `source_file` | texto | Nombre del archivo Balance de origen. Ejemplo: `Balance_2605D.xlsm`. |
-| `source_path` | texto | Ruta completa local del archivo Balance usado. |
-| `source_sheet` | texto | Hoja de origen. Para `v0.1` debe ser `Asignación DX`. |
-| `source_row` | entero | Fila original del Excel desde donde proviene el registro. |
-| `year` | entero | Año de proceso. Ejemplo: `2026`. |
-| `month` | entero | Mes de proceso. Ejemplo: `5`. |
-| `yymm` | texto | Periodo en formato YYMM. Ejemplo: `2605`. |
+La homologación ocurre antes del cálculo de VENTAR porque reglas de negocio posteriores pueden depender del campo `empresa`.
 
 ---
 
-## 3. Dataset staging regulados: `stg_regulados`
+## 1. Campos crudos desde Balance
 
-Este dataset corresponde a la salida normalizada de la ingesta de `Asignación DX`.
+Fuente:
 
-Todavía no contiene cálculo `VENTAR`, homologación de empresa, homologación de grupo ni homologación de suministrador.
+```text
+Balance_YYMMD.xlsm
+```
 
-Su objetivo es dejar los datos crudos del Balance en una estructura interna limpia, tipada y lista para las reglas de negocio posteriores.
+Hoja:
 
-| Campo | Tipo esperado | Descripción |
-|---|---|---|
-| `year` | entero | Año de proceso. Ejemplo: `2026`. |
-| `month` | entero | Mes de proceso. Ejemplo: `5` para mayo. |
-| `yymm` | texto | Periodo en formato YYMM. Ejemplo: `2605`. |
-| `bloque_regulado` | texto | Bloque regulado informado en la hoja `Asignación DX`. Proviene de `Bloque Regulado`. |
-| `suministrador_origen` | texto | Suministrador original informado en el Balance. Proviene de `Suministrador`. Todavía no está homologado. |
-| `kwh_punto_suministro` | numérico | Energía informada en `kWh Punto Suministro 1`. Está en kWh. |
-| `porcentaje` | numérico | Porcentaje informado en la columna `%` de `Asignación DX`. |
-| `fisico_kwh` | numérico | Energía física informada en `Físico [KWh]`. Está en kWh y puede venir con signo negativo por convención de retiro. |
-| `monetario_clp` | numérico | Valor monetario informado en `Monetario [$]`. Está en pesos chilenos. |
-| `source_file` | texto | Nombre del archivo Balance de origen. Ejemplo: `Balance_2605D.xlsm`. |
-| `source_path` | texto | Ruta completa del archivo de origen utilizado en la ejecución local. |
-| `source_sheet` | texto | Hoja Excel de origen. Para `v0.1` debe ser `Asignación DX`. |
-| `source_row` | entero | Fila original del Excel desde donde proviene el registro. Sirve para trazabilidad y auditoría. |
+```text
+Asignación DX
+```
+
+Encabezados:
+
+```text
+fila 4
+```
+
+Columnas crudas mínimas utilizadas:
+
+| columna original         | descripción                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------ |
+| `Bloque Regulado`        | Identificador de bloque regulado. Es la llave para homologar `empresa` y `grupo_empresas`. |
+| `Suministrador`          | Identificador original de suministrador. Es la llave para homologar `suministrador`.       |
+| `kWh Punto Suministro 1` | Energía en kWh en punto de suministro.                                                     |
+| `%`                      | Porcentaje asociado al registro.                                                           |
+| `Físico [KWh]`           | Valor físico en kWh.                                                                       |
+| `Monetario [$]`          | Valor monetario en pesos.                                                                  |
 
 ---
 
-## 4. Dataset de negocio regulados: `regulados_con_ventar`
+## 2. Dataset `raw_asignacion_dx`
 
-Este dataset corresponde a la salida de aplicar las reglas de cálculo `VENTAR` sobre `stg_regulados`.
+Dataset producido por:
 
-Conserva las columnas staging y agrega campos de negocio calculados.
+```text
+read_asignacion_dx()
+```
 
-| Campo | Tipo esperado | Descripción |
-|---|---|---|
-| `tipo_calculo` | texto | Tipo de regla aplicada para calcular `VENTAR`. Por defecto `C`. Para excepciones puede ser `R`. |
-| `ventar_mwh` | numérico | Energía calculada en MWh para ventas reguladas. |
+Este dataset conserva los nombres crudos provenientes de la hoja `Asignación DX` y agrega trazabilidad de origen.
 
-### Regla estándar
+Campos esperados de trazabilidad:
 
-La regla estándar convierte la energía del punto de suministro desde kWh a MWh:
+| campo          | descripción                          |
+| -------------- | ------------------------------------ |
+| `source_file`  | Nombre del archivo de origen.        |
+| `source_path`  | Ruta del archivo de origen.          |
+| `source_sheet` | Hoja de origen.                      |
+| `source_row`   | Fila original aproximada en Excel.   |
+| `year`         | Año operacional informado al lector. |
+| `month`        | Mes operacional informado al lector. |
+| `yymm`         | Periodo en formato YYMM.             |
+
+---
+
+## 3. Dataset `stg_regulados`
+
+Dataset producido por:
+
+```text
+normalize_regulados()
+```
+
+Este dataset normaliza nombres de columnas y tipos básicos. No agrega campos homologados y no calcula VENTAR.
+
+Campos esperados:
+
+| campo                  | tipo conceptual | descripción                                               |
+| ---------------------- | --------------: | --------------------------------------------------------- |
+| `year`                 |          entero | Año operacional.                                          |
+| `month`                |          entero | Mes operacional.                                          |
+| `yymm`                 |           texto | Periodo operacional en formato YYMM.                      |
+| `bloque_regulado`      |           texto | Bloque regulado normalizado desde `Bloque Regulado`.      |
+| `suministrador_origen` |           texto | Suministrador original normalizado desde `Suministrador`. |
+| `kwh_punto_suministro` |        numérico | Valor de `kWh Punto Suministro 1`.                        |
+| `porcentaje`           |        numérico | Valor de `%`.                                             |
+| `fisico_kwh`           |        numérico | Valor de `Físico [KWh]`.                                  |
+| `monetario_clp`        |        numérico | Valor de `Monetario [$]`.                                 |
+| `source_file`          |           texto | Nombre del archivo de origen.                             |
+| `source_path`          |           texto | Ruta del archivo de origen.                               |
+| `source_sheet`         |           texto | Hoja de origen.                                           |
+| `source_row`           |          entero | Fila original aproximada.                                 |
+
+Campos que no deben existir todavía en `stg_regulados`:
+
+* `empresa`
+* `grupo_empresas`
+* `suministrador`
+* `tipo_calculo`
+* `ventar_mwh`
+
+---
+
+## 4. Dataset `regulados_homologados`
+
+Dataset producido por:
+
+```text
+homologate_regulados()
+```
+
+Este dataset conserva todas las columnas de `stg_regulados` y agrega campos homologados.
+
+Campos agregados:
+
+| campo            | descripción                                            |
+| ---------------- | ------------------------------------------------------ |
+| `empresa`        | Empresa homologada desde `bloque_regulado`.            |
+| `grupo_empresas` | Grupo empresarial homologado desde `bloque_regulado`.  |
+| `suministrador`  | Suministrador homologado desde `suministrador_origen`. |
+
+---
+
+## 5. Regla de homologación de `empresa`
+
+El campo `empresa` se obtiene desde `bloque_regulado`.
+
+Regla equivalente al archivo manual:
+
+```text
+empresa = BUSCARV(bloque_regulado; diccionario; 2; 0)
+```
+
+Relación correcta:
+
+```text
+bloque_regulado -> empresa
+```
+
+Ejemplos:
+
+| bloque_regulado            | empresa               |
+| -------------------------- | --------------------- |
+| `SUM_CEC_A`                | `CEC`                 |
+| `SUM_CGED_A_N`             | `CGE`                 |
+| `SUM_CGED_EX_EMELECTRIC_A` | `CGE (EX-EMELECTRIC)` |
+| `SUM_CHILECTRA_L`          | ``                    |
+| `SUM_FRONTEL_A`            | `Frontel`             |
+| `SUM_MATAQUITO_A`          | `MATAQUITO`           |
+
+---
+
+## 6. Regla de homologación de `grupo_empresas`
+
+El campo `grupo_empresas` se obtiene directamente desde `bloque_regulado`.
+
+Regla equivalente al archivo manual:
+
+```text
+grupo_empresas = BUSCARV(bloque_regulado; diccionario; 3; 0)
+```
+
+Relación correcta:
+
+```text
+bloque_regulado -> grupo_empresas
+```
+
+Relación incorrecta:
+
+```text
+empresa -> grupo_empresas
+```
+
+La relación incorrecta no debe usarse en código, configuración, documentación ni tests.
+
+Ejemplos:
+
+| bloque_regulado            | grupo_empresas |
+| -------------------------- | -------------- |
+| `SUM_CEC_A`                | `OTRO`         |
+| `SUM_CGED_A_N`             | `CGE`          |
+| `SUM_CGED_EX_EMELECTRIC_A` | `CGE`          |
+| `SUM_CHILECTRA_L`          | ``             |
+| `SUM_FRONTEL_A`            | `GRUPO SAESA`  |
+| `SUM_MATAQUITO_A`          | `OTRO`         |
+
+---
+
+## 7. Regla de homologación de `suministrador`
+
+El campo `suministrador` se obtiene desde `suministrador_origen`.
+
+Relación correcta:
+
+```text
+suministrador_origen -> suministrador
+```
+
+Ejemplos:
+
+| suministrador_origen | suministrador                         |
+| -------------------- | ------------------------------------- |
+| `ACCIONA_ENERGIA`    | `ACCIONA ENERGÍA CHILE HOLDINGS S.A.` |
+| `AELA_GENERACION`    | `AELA GENERACIÓN S.A.`                |
+| `CABO_LEONES`        | `PARQUE EÓLICO CABO LEONES I S.A.`    |
+| `CABO_LEONES_II`     | `Ibereólica Cabo Leones II S.A.`      |
+| `CABO_LEONES_III`    | `PE Cabo Leones III SpA`              |
+
+---
+
+## 8. Configuración asociada
+
+Archivo real:
+
+```text
+config/homologation.regulados.toml
+```
+
+Archivo ejemplo:
+
+```text
+config/homologation.example.toml
+```
+
+Secciones requeridas en el archivo real:
+
+```toml
+[homologation]
+
+[homologation.columns]
+
+[homologation.empresa_by_bloque_regulado]
+
+[homologation.grupo_by_bloque_regulado]
+
+[homologation.suministrador_by_origen]
+```
+
+No debe existir una sección de configuración que derive `grupo_empresas` desde `empresa`.
+
+---
+
+## 9. Dataset `regulados_con_ventar`
+
+Dataset producido por:
+
+```text
+calculate_ventar()
+```
+
+Este dataset toma como entrada recomendada `regulados_homologados`.
+
+Campos agregados:
+
+| campo          | descripción                           |
+| -------------- | ------------------------------------- |
+| `tipo_calculo` | Tipo de cálculo aplicado para VENTAR. |
+| `ventar_mwh`   | Valor VENTAR en MWh.                  |
+
+Regla general:
 
 ```text
 ventar_mwh = kwh_punto_suministro / 1000
 ```
 
-En esta regla:
-
-- `kwh_punto_suministro` está en kWh.
-- `ventar_mwh` queda en MWh.
-- `tipo_calculo` queda como `C`.
-
-### Regla especial: empresa cero
-
-La regla heredada de la planilla manual indica que, si la empresa homologada es `0`, entonces `VENTAR` debe ser `0`:
+Regla empresa cero:
 
 ```text
-ventar_mwh = 0
+si empresa == "0": ventar_mwh = 0
 ```
 
-En esta regla:
-
-- Se requiere una columna futura `empresa`.
-- La condición de aplicación es `empresa = 0`.
-- `tipo_calculo` se mantiene como `C`.
-- Esta regla debe evaluarse antes que otras excepciones.
-
-### Regla especial: Mataquito
-
-La excepción Mataquito usa energía física con signo invertido:
+Regla Mataquito:
 
 ```text
-ventar_mwh = -fisico_kwh / 1000
+si empresa == "MATAQUITO": ventar_mwh = -fisico_kwh / 1000
 ```
 
-En esta regla:
+---
 
-- Se requiere una columna futura `empresa`.
-- La condición de aplicación es `empresa = MATAQUITO`.
-- `fisico_kwh` está en kWh.
-- `ventar_mwh` queda en MWh.
-- `tipo_calculo` queda como `R`.
+## 10. Campos pendientes de salida regulada
 
-La regla especial debe aplicarse mediante configuración, no mediante lógica dispersa en distintos módulos.
+La salida regulada anual o mensual aún queda fuera de esta etapa.
+
+Campos esperados para etapas posteriores pueden incluir:
+
+| campo                  | descripción                                           |
+| ---------------------- | ----------------------------------------------------- |
+| `MES`                  | Mes de salida.                                        |
+| `EMPRESA`              | Empresa en formato de salida manual.                  |
+| `GRUPO_EMPRESAS`       | Grupo de empresas en formato de salida manual.        |
+| `Bloque Regulado`      | Bloque regulado en formato de salida manual.          |
+| `Generador`            | Generador o suministrador según formato manual.       |
+| `kWh Punto Suministro` | Energía original de salida.                           |
+| `%`                    | Porcentaje de salida.                                 |
+| `Físico [KWh]`         | Físico en formato de salida.                          |
+| `Monetario [$]`        | Monetario en formato de salida.                       |
+| `SUMINISTRADOR`        | Suministrador homologado.                             |
+| `VENTAR`               | VENTAR en MWh.                                        |
+| `¿MATAQUITO?`          | Indicador manual asociado a caso Mataquito si aplica. |
 
 ---
 
-## 5. Campos futuros de homologación y salida regulada
+## 11. Trazabilidad por etapa
 
-Los siguientes campos no pertenecen a la ingesta, normalización ni cálculo directo de `VENTAR`.
-
-Se incorporarán en etapas posteriores de `v0.1`, principalmente en módulos de homologación y preparación de salida.
-
-| Campo | Etapa futura | Descripción |
-|---|---|---|
-| `empresa` | Homologación regulados | Empresa asociada al `bloque_regulado`, según diccionario. Será necesaria para reglas especiales como empresa cero y Mataquito. |
-| `grupo_empresas` | Homologación regulados | Grupo de empresas asociado al `bloque_regulado`, según diccionario. |
-| `suministrador` | Homologación regulados | Suministrador homologado o razón social normalizada. |
+| etapa         | dataset                 | responsabilidad                                       |
+| ------------- | ----------------------- | ----------------------------------------------------- |
+| Ingesta       | `raw_asignacion_dx`     | Leer hoja `Asignación DX` y preservar trazabilidad.   |
+| Normalización | `stg_regulados`         | Renombrar columnas y convertir tipos.                 |
+| Homologación  | `regulados_homologados` | Agregar `empresa`, `grupo_empresas`, `suministrador`. |
+| Cálculo       | `regulados_con_ventar`  | Agregar `tipo_calculo` y `ventar_mwh`.                |
+| Salida        | pendiente               | Generar archivo oficial regulado.                     |
 
 ---
 
-## 6. Observaciones metodológicas
+## 12. Resumen de transformación de nombres
 
-La etapa de ingesta no debe aplicar reglas de negocio.
-
-La etapa de normalización no debe calcular `VENTAR`.
-
-La etapa de cálculo `VENTAR` no debe homologar empresa, grupo de empresas ni suministrador.
-
-La separación por etapas es intencional: permite auditar qué dato viene del Balance, qué dato fue normalizado, qué dato fue calculado y qué dato fue homologado.
-
-Por lo tanto, en `stg_regulados` no deben existir todavía:
-
-- `empresa`
-- `grupo_empresas`
-- `suministrador`
-- `tipo_calculo`
-- `ventar_mwh`
-
-En cambio, después de aplicar reglas `VENTAR`, el dataset `regulados_con_ventar` sí debe contener:
-
-- `tipo_calculo`
-- `ventar_mwh`
-
-Pero todavía no debe contener necesariamente:
-
-- `empresa`
-- `grupo_empresas`
-- `suministrador`
-
-Estos últimos campos se incorporarán después, en módulos específicos de homologación y preparación de salida.
+| origen                   | staging                | homologación/salida                     |
+| ------------------------ | ---------------------- | --------------------------------------- |
+| `Bloque Regulado`        | `bloque_regulado`      | llave para `empresa` y `grupo_empresas` |
+| `Suministrador`          | `suministrador_origen` | llave para `suministrador`              |
+| `kWh Punto Suministro 1` | `kwh_punto_suministro` | base de cálculo estándar VENTAR         |
+| `%`                      | `porcentaje`           | porcentaje preservado                   |
+| `Físico [KWh]`           | `fisico_kwh`           | base de cálculo caso Mataquito          |
+| `Monetario [$]`          | `monetario_clp`        | valor monetario preservado              |
 
 ---
 
-## 7. Trazabilidad esperada por etapa
+## 13. Validaciones de contrato
 
-| Etapa | Dataset | Campos principales agregados |
-|---|---|---|
-| Ingesta | `raw_asignacion_dx` | `source_file`, `source_path`, `source_sheet`, `source_row`, `year`, `month`, `yymm` |
-| Normalización | `stg_regulados` | nombres internos, tipos numéricos y estructura staging |
-| Reglas VENTAR | `regulados_con_ventar` | `tipo_calculo`, `ventar_mwh` |
-| Homologación | pendiente | `empresa`, `grupo_empresas`, `suministrador` |
-| Salida | pendiente | estructura final para archivo regulado mensual/anual |
+La homologación debe fallar si faltan columnas requeridas:
+
+* `bloque_regulado`
+* `suministrador_origen`
+
+La homologación debe fallar si las columnas de salida ya existen y no se permite sobrescritura:
+
+* `empresa`
+* `grupo_empresas`
+* `suministrador`
+
+La homologación debe fallar en modo estricto si existen claves no homologadas.
 
 ---
 
-## 8. Resumen de transformación de nombres
+## 14. Observaciones metodológicas
 
-| Campo crudo | Campo staging | Etapa |
-|---|---|---|
-| `Bloque Regulado` | `bloque_regulado` | Normalización |
-| `Suministrador` | `suministrador_origen` | Normalización |
-| `kWh Punto Suministro 1` | `kwh_punto_suministro` | Normalización |
-| `%` | `porcentaje` | Normalización |
-| `Físico [KWh]` | `fisico_kwh` | Normalización |
-| `Monetario [$]` | `monetario_clp` | Normalización |
-| `kwh_punto_suministro` | `ventar_mwh` | Reglas VENTAR estándar |
-| `fisico_kwh` | `ventar_mwh` | Regla especial Mataquito |
+1. `empresa` y `grupo_empresas` se homologan desde la misma llave: `bloque_regulado`.
+2. `grupo_empresas` no debe derivarse desde `empresa`.
+3. Los diccionarios reales deben vivir en configuración o fuente externa controlada, no hardcodeados en Python.
+4. Los tests unitarios pueden usar diccionarios sintéticos o casos reales representativos, pero no deben leer balances reales.
+5. Los valores vacíos explícitos en diccionario son válidos si la clave existe.
+6. La ausencia de clave es un error en modo estricto.

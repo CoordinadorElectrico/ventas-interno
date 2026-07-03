@@ -68,6 +68,10 @@ El formato sigue una estructura simple inspirada en Keep a Changelog, separando 
 - Conversión numérica estricta en reglas `VENTAR`.
 - Validación de configuración de reglas especiales.
 - Pruebas unitarias para reglas `VENTAR`.
+- Configuración real para diccionario `bloque_regulado -> empresa`.
+- Configuración real para diccionario `bloque_regulado -> grupo_empresas`.
+- Homologación funcional de `empresa` desde `bloque_regulado`.
+- Homologación funcional de `grupo_empresas` desde `bloque_regulado`.
 
 ### Not included yet
 
@@ -96,3 +100,4 @@ Primera versión objetivo para automatización de ventas reguladas.
 - Salida mensual/anual regulada.
 - Validaciones básicas.
 - Comparación contra `Ventas Reguladas.xlsx`.
+- Confirmación o implementación del criterio real para `suministrador`.
