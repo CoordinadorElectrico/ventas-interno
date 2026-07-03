@@ -72,6 +72,8 @@ El formato sigue una estructura simple inspirada en Keep a Changelog, separando 
 - Configuración real para diccionario `bloque_regulado -> grupo_empresas`.
 - Homologación funcional de `empresa` desde `bloque_regulado`.
 - Homologación funcional de `grupo_empresas` desde `bloque_regulado`.
+- Flujo integrado de regulados v0.1 para orquestar ingesta, normalización, homologación y cálculo VENTAR.
+- Pruebas de integración del flujo regulado v0.1 sin balances reales.
 
 ### Not included yet
 
