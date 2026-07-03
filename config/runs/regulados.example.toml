@@ -1,0 +1,11 @@
+year = 2026
+
+output_dir = "C:/RUTA/VENTAS-INTERNO-DATA/outputs/2026"
+homologation_config = "C:/RUTA/VENTAS-INTERNO/config/homologation.regulados.toml"
+
+[balances]
+1 = "C:/RUTA/VENTAS-INTERNO-DATA/inputs/2026/01/Balance_2601D.xlsm"
+2 = "C:/RUTA/VENTAS-INTERNO-DATA/inputs/2026/02/Balance_2602D.xlsm"
+3 = "C:/RUTA/VENTAS-INTERNO-DATA/inputs/2026/03/Balance_2603D.xlsm"
+4 = "C:/RUTA/VENTAS-INTERNO-DATA/inputs/2026/04/Balance_2604_R01D.xlsm"
+5 = "C:/RUTA/VENTAS-INTERNO-DATA/inputs/2026/05/Balance_2605D.xlsm"
