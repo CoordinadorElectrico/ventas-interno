@@ -23,3 +23,10 @@ write_csv = true
 write_excel = true
 write_validation_report = true
 write_audit_report = true
+
+
+[ingestion.balance_asignacion_dx]
+sheet_name = "Asignación DX"
+header_row = 4
+first_data_row = 5
+preserve_source_row = true
