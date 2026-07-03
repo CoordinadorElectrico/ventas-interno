@@ -1,8 +1,25 @@
 [process]
 name = "ventas-interno"
+module = "regulados"
 version = "0.1.0"
 environment = "local"
 
 [execution]
 strict_mode = true
 log_level = "INFO"
+fail_on_error = true
+allow_warnings = true
+
+[period]
+default_balance_version = "D"
+
+[excel]
+engine = "openpyxl"
+input_header_strategy = "by_name"
+preserve_source_row = true
+
+[outputs]
+write_csv = true
+write_excel = true
+write_validation_report = true
+write_audit_report = true

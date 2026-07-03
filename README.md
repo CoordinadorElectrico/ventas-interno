@@ -70,3 +70,24 @@
 
 # \- feat/\*: desarrollo por funcionalidad.
 
+
+
+## Configuración local
+
+El proyecto usa archivos TOML de ejemplo versionados en `config/`.
+
+Las rutas reales de cada usuario deben declararse en archivos `*.local.toml`, los cuales no se versionan.
+
+Ejemplo:
+
+- `config/paths.example.toml`: plantilla versionada.
+- `config/paths.local.toml`: configuración local no versionada.
+
+Los datos reales deben ubicarse fuera del repositorio.
+
+
+## Estado actual
+
+Rama en desarrollo: `feat/configuracion-v0.1`.
+
+Objetivo actual: preparar configuración operativa antes de implementar lectura de Excel.

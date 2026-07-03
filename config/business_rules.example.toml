@@ -1,15 +1,32 @@
 [units]
-regulated_input_energy = "kWh"
-regulated_output_energy = "MWh"
+input_energy_unit = "kWh"
+output_energy_unit = "MWh"
+kwh_to_mwh_factor = 1000
 
-[ventar]
-standard_energy_field = "kWh Punto Suministro 1"
-physical_energy_field = "Físico [KWh]"
-standard_formula = "kwh_punto_suministro / 1000"
-mataquito_formula = "-fisico_kwh / 1000"
+[regulated_columns]
+bloque_regulado = "Bloque Regulado"
+suministrador = "Suministrador"
+kwh_punto_suministro = "kWh Punto Suministro 1"
+porcentaje = "%"
+fisico_kwh = "Físico [KWh]"
+monetario_clp = "Monetario [$]"
 
-[exceptions.mataquito]
+[ventar.standard]
+enabled = true
+description = "Para casos estándar, VENTAR corresponde a kWh Punto Suministro 1 dividido por 1000."
+formula_name = "standard_kwh_punto_suministro_to_mwh"
+
+[ventar.empresa_cero]
+enabled = true
+description = "Si la empresa homologada es 0, VENTAR debe ser 0."
+
+[ventar.exceptions.mataquito]
 enabled = true
 empresa = "MATAQUITO"
 tipo_calculo = "R"
-description = "Para Mataquito, cuando aplica excepción, usar Físico [KWh] con signo invertido y convertir a MWh."
+description = "Cuando aplica excepción Mataquito, usar Físico [KWh] con signo invertido dividido por 1000."
+formula_name = "mataquito_fisico_invertido_to_mwh"
+
+[calculation_flags]
+default_tipo_calculo = "C"
+exception_tipo_calculo = "R"
