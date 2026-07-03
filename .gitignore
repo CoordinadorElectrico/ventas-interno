@@ -1,0 +1,102 @@
+# =============================================================================
+# Python
+# =============================================================================
+
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+.coverage
+coverage.xml
+htmlcov/
+
+
+# =============================================================================
+# Variables de entorno y configuración local
+# =============================================================================
+
+.env
+.env.*
+
+/config/*.local.toml
+/config/local/
+
+/config/runs/*.local.toml
+/config/runs/*.private.toml
+
+
+# =============================================================================
+# Datos productivos locales
+# =============================================================================
+
+/data/raw/**/*
+/data/staging/**/*
+/data/processed/**/*
+/data/final/**/*
+
+# Permitir mantener carpetas vacías versionadas
+!/data/raw/.gitkeep
+!/data/staging/.gitkeep
+!/data/processed/.gitkeep
+!/data/final/.gitkeep
+
+
+# =============================================================================
+# Reportes, auditorías y logs generados
+# =============================================================================
+
+/reports/validation/**/*
+/reports/audit/**/*
+/reports/excel/**/*
+/logs/**/*
+
+# Permitir mantener carpetas vacías versionadas
+!/reports/validation/.gitkeep
+!/reports/audit/.gitkeep
+!/reports/excel/.gitkeep
+!/logs/.gitkeep
+
+
+# =============================================================================
+# Bases de datos locales
+# =============================================================================
+
+*.duckdb
+*.sqlite
+*.db
+
+
+# =============================================================================
+# Archivos temporales de Excel y sistema
+# =============================================================================
+
+~$*.xlsx
+~$*.xlsm
+~$*.xls
+*.tmp
+
+.DS_Store
+Thumbs.db
+
+
+# =============================================================================
+# Artefactos locales generados
+# =============================================================================
+
+/outputs/
+/dist/
+/build/
+
+
+# =============================================================================
+# IDE
+# =============================================================================
+
+.vscode/
+.idea/

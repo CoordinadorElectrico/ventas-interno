@@ -1,0 +1,71 @@
+# Configuración ejemplo de homologación para ventas reguladas v0.1.
+#
+# Este archivo es versionado y solo contiene valores ilustrativos.
+# No debe usarse como diccionario productivo completo.
+#
+# Para el proceso real, usar:
+#
+#   config/homologation.regulados.toml
+#
+# Regla funcional:
+#
+#   empresa        = buscar bloque_regulado en empresa_by_bloque_regulado
+#   grupo_empresas = buscar bloque_regulado en grupo_by_bloque_regulado
+#   suministrador  = buscar suministrador_origen en suministrador_by_origen
+#
+# Importante:
+#
+#   grupo_empresas NO se obtiene desde empresa.
+#   grupo_empresas se obtiene directamente desde bloque_regulado.
+
+[homologation]
+enabled = true
+input_dataset = "stg_regulados"
+output_dataset = "regulados_homologados"
+strict = true
+
+[homologation.columns]
+bloque_regulado = "bloque_regulado"
+suministrador_origen = "suministrador_origen"
+empresa = "empresa"
+grupo_empresas = "grupo_empresas"
+suministrador = "suministrador"
+
+[homologation.unmatched]
+on_missing_empresa = "error"
+on_missing_grupo_empresas = "error"
+on_missing_suministrador = "error"
+
+# Diccionario ejemplo: Bloque Regulado -> empresa.
+#
+# Los valores son ilustrativos. El diccionario real debe estar en
+# config/homologation.regulados.toml.
+
+[homologation.empresa_by_bloque_regulado]
+SUM_CEC_A = "CEC"
+SUM_CEC_B = "CEC"
+SUM_MATAQUITO_A = "MATAQUITO"
+SUM_CHILECTRA_L = ""
+
+# Diccionario ejemplo: Bloque Regulado -> grupo_empresas.
+#
+# Las claves son bloques regulados, no empresas.
+# Esto replica la lógica manual:
+#
+#   GRUPO_EMPRESAS = BUSCARV(Bloque Regulado; O:Q; 3; 0)
+
+[homologation.grupo_by_bloque_regulado]
+SUM_CEC_A = "OTRO"
+SUM_CEC_B = "OTRO"
+SUM_MATAQUITO_A = "OTRO"
+SUM_CHILECTRA_L = ""
+
+# Diccionario ejemplo: suministrador_origen -> suministrador.
+#
+# Pendiente confirmar si en el archivo manual este campo es copia directa
+# o si usa un diccionario formal. Estos valores son solo ilustrativos.
+
+[homologation.suministrador_by_origen]
+ACCIONA_ENERGIA = "ACCIONA ENERGIA"
+AELA_GENERACION = "AELA GENERACION"
+CABO_LEONES = "CABO LEONES"

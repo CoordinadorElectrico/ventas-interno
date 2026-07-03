@@ -1,0 +1,8 @@
+pandas
+openpyxl
+typer
+rich
+pytest
+ruff
+python-dotenv
+toml
