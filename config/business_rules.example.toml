@@ -1,3 +1,9 @@
+# Reglas de negocio de ejemplo para ventas reguladas v0.1.
+#
+# Este archivo es versionado y no debe contener rutas locales ni datos sensibles.
+# Las reglas locales o productivas, si existen, deben declararse en archivos
+# *.local.toml excluidos del repositorio.
+
 [units]
 input_energy_unit = "kWh"
 output_energy_unit = "MWh"
@@ -11,22 +17,63 @@ porcentaje = "%"
 fisico_kwh = "Físico [KWh]"
 monetario_clp = "Monetario [$]"
 
-[ventar.standard]
+[ventar]
 enabled = true
-description = "Para casos estándar, VENTAR corresponde a kWh Punto Suministro 1 dividido por 1000."
-formula_name = "standard_kwh_punto_suministro_to_mwh"
-
-[ventar.empresa_cero]
-enabled = true
-description = "Si la empresa homologada es 0, VENTAR debe ser 0."
-
-[ventar.exceptions.mataquito]
-enabled = true
-empresa = "MATAQUITO"
-tipo_calculo = "R"
-description = "Cuando aplica excepción Mataquito, usar Físico [KWh] con signo invertido dividido por 1000."
-formula_name = "mataquito_fisico_invertido_to_mwh"
-
-[calculation_flags]
+description = "Reglas de cálculo VENTAR para ventas reguladas."
+input_dataset = "stg_regulados"
+output_dataset = "regulados_con_ventar"
+output_column = "ventar_mwh"
+tipo_calculo_column = "tipo_calculo"
 default_tipo_calculo = "C"
 exception_tipo_calculo = "R"
+standard_divisor = 1000
+
+[ventar.standard_rule]
+enabled = true
+name = "standard_kwh_punto_suministro_to_mwh"
+description = "Regla estándar: VENTAR = kWh Punto Suministro / 1000."
+source_column = "kwh_punto_suministro"
+operation = "divide"
+divisor = 1000
+tipo_calculo = "C"
+
+# Regla especial heredada de la planilla manual:
+#
+# Si la empresa homologada es 0, VENTAR debe ser 0.
+#
+# Esta regla requiere una columna futura `empresa`, por lo que queda declarada
+# como regla configurable, pero su aplicación dependerá de que dicha columna
+# exista en el dataset de entrada.
+
+[[ventar.special_rules]]
+enabled = true
+priority = 10
+name = "empresa_cero"
+description = "Si la empresa homologada es 0, VENTAR debe ser 0."
+match_column = "empresa"
+match_values = ["0", 0]
+operation = "constant"
+constant_value = 0
+tipo_calculo = "C"
+
+# Regla especial Mataquito:
+#
+# Cuando aplica la excepción Mataquito, VENTAR se calcula usando Físico [KWh]
+# con signo invertido y dividido por 1000:
+#
+# VENTAR = -fisico_kwh / 1000
+#
+# Esta regla también requiere una columna futura `empresa`, por lo que queda
+# configurada aquí, pero no implica que la etapa staging homologue empresa.
+
+[[ventar.special_rules]]
+enabled = true
+priority = 20
+name = "mataquito"
+description = "Excepción Mataquito: VENTAR = -Físico [KWh] / 1000."
+match_column = "empresa"
+match_values = ["MATAQUITO"]
+source_column = "fisico_kwh"
+operation = "negative_divide"
+divisor = 1000
+tipo_calculo = "R"

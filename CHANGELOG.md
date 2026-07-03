@@ -22,7 +22,8 @@ El formato sigue una estructura simple inspirada en Keep a Changelog, separando 
   - datos crudos de entrada;
   - dataset crudo de ingesta `raw_asignacion_dx`;
   - dataset staging `stg_regulados`;
-  - campos futuros de reglas de negocio y salida.
+  - dataset de negocio `regulados_con_ventar`;
+  - campos futuros de homologación y salida regulada.
 - Documentación del contrato de ingesta de `Asignación DX`.
 - Ingesta funcional de la hoja `Asignación DX` desde el Balance mensual definitivo.
 - Validación de existencia de archivo Balance.
@@ -47,16 +48,33 @@ El formato sigue una estructura simple inspirada en Keep a Changelog, separando 
 - Conversión estricta de columnas numéricas críticas.
 - Conversión estricta de metadatos enteros.
 - Preservación de trazabilidad en staging.
-- Rechazo de columnas pertenecientes a etapas posteriores, como `ventar_mwh`, `tipo_calculo`, `empresa`, `grupo_empresas` y `suministrador`.
+- Rechazo de columnas pertenecientes a etapas posteriores dentro de `stg_regulados`, como `ventar_mwh`, `tipo_calculo`, `empresa`, `grupo_empresas` y `suministrador`.
 - Pruebas unitarias para normalización de regulados.
+- Documentación de reglas de cálculo `VENTAR`.
+- Configuración ejemplo para regla estándar `VENTAR`.
+- Configuración ejemplo para reglas especiales configurables:
+  - empresa homologada igual a `0`;
+  - excepción Mataquito.
+- Cálculo funcional de `ventar_mwh` mediante regla estándar:
+  - `ventar_mwh = kwh_punto_suministro / 1000`.
+- Asignación funcional de `tipo_calculo`.
+- Soporte configurable para regla especial de empresa cero:
+  - `ventar_mwh = 0`.
+- Soporte configurable para excepción Mataquito:
+  - `ventar_mwh = -fisico_kwh / 1000`;
+  - `tipo_calculo = R`.
+- Preservación de columnas staging y metadatos de trazabilidad después del cálculo `VENTAR`.
+- Validación de columnas requeridas para cálculo `VENTAR`.
+- Conversión numérica estricta en reglas `VENTAR`.
+- Validación de configuración de reglas especiales.
+- Pruebas unitarias para reglas `VENTAR`.
 
 ### Not included yet
 
-- Cálculo `VENTAR`.
-- Excepción Mataquito configurable aplicada al cálculo.
 - Homologación de empresa.
 - Homologación de grupo de empresas.
 - Homologación de suministrador.
+- Aplicación productiva completa de reglas especiales dependientes de homologación real de empresa.
 - Validaciones de negocio completas.
 - Salida mensual/anual regulada.
 - Comparación automática contra `Ventas Reguladas.xlsx`.
