@@ -1,0 +1,34 @@
+[ventar]
+default_tipo_calculo = "C"
+
+# =============================================================================
+# Excepciones Mataquito
+# =============================================================================
+# Por defecto, Mataquito queda como C igual que el resto:
+#
+#     VENTAR = kWh Punto Suministro / 1000
+#
+# Si un bloque Mataquito debe calcularse como R en una corrida específica,
+# descomentar el bloque correspondiente:
+#
+#     VENTAR = -Físico [KWh] / 1000
+#
+# IMPORTANTE:
+# - Mantener comentados si el periodo corresponde a cálculo C.
+# - Descomentar solo el bloque que efectivamente debe ir como R.
+# - Volver a comentar después si la excepción no aplica a otros periodos.
+
+# [[ventar.overrides]]
+# bloque_regulado = "SUM_MATAQUITO_A"
+# tipo_calculo = "R"
+# motivo = "Excepción Mataquito: usar Físico [KWh] con signo inverso para VENTAR."
+
+# [[ventar.overrides]]
+# bloque_regulado = "SUM_MATAQUITO_B"
+# tipo_calculo = "R"
+# motivo = "Excepción Mataquito: usar Físico [KWh] con signo inverso para VENTAR."
+
+# [[ventar.overrides]]
+# bloque_regulado = "SUM_MATAQUITO_C"
+# tipo_calculo = "R"
+# motivo = "Excepción Mataquito: usar Físico [KWh] con signo inverso para VENTAR."

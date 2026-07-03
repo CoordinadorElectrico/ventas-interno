@@ -8,7 +8,14 @@ import pandas as pd
 from openpyxl.styles import Alignment, Font
 from openpyxl.utils import get_column_letter
 
+from ventas_interno.validation.checks_regulados import (
+    build_regulados_alertas_dataframe,
+)
+from ventas_interno.validation.schemas_regulados import REGULADOS_ALERTAS_SHEET_NAME
+
 DEFAULT_EXCEL_SHEET_NAME: Final[str] = "ventas_reguladas"
+DEFAULT_SEND_SUMMARY_SHEET_NAME: Final[str] = "resumen_envio"
+DEFAULT_ALERTAS_SHEET_NAME: Final[str] = REGULADOS_ALERTAS_SHEET_NAME
 DEFAULT_DICTIONARY_SHEET_NAME: Final[str] = "diccionarios"
 DEFAULT_SUMMARY_SHEET_NAME: Final[str] = "resumen"
 DEFAULT_CSV_SEPARATOR: Final[str] = ";"
@@ -49,6 +56,51 @@ OFFICIAL_COLUMN_MAPPING: Final[tuple[tuple[str, str], ...]] = (
 
 OFFICIAL_OUTPUT_COLUMNS: Final[tuple[str, ...]] = tuple(
     official_name for _, official_name in OFFICIAL_COLUMN_MAPPING
+)
+
+ALERTAS_INPUT_FROM_OFFICIAL_MAPPING: Final[tuple[tuple[str, str], ...]] = (
+    ("AÑO", "year"),
+    ("MES", "month"),
+    ("Bloque Regulado", "bloque_regulado"),
+    ("EMPRESA", "empresa"),
+    ("kWh Punto Suministro", "kwh_punto_suministro"),
+    ("Físico [KWh]", "fisico_kwh"),
+)
+
+SEND_SUMMARY_ROW_COLUMN: Final[str] = "GRUPO_EMPRESAS"
+SEND_SUMMARY_MONTH_COLUMN: Final[str] = "MES"
+SEND_SUMMARY_VALUE_COLUMN: Final[str] = "Físico [KWh]"
+SEND_SUMMARY_TOTAL_COLUMN: Final[str] = "Total general"
+SEND_SUMMARY_TOTAL_ROW_LABEL: Final[str] = "Total general"
+
+SEND_SUMMARY_INVALID_GROUP_VALUES: Final[frozenset[str]] = frozenset(
+    {
+        "",
+        "0",
+        "NAN",
+        "NA",
+        "N/A",
+        "NONE",
+        "NULL",
+        "ERROR",
+        "#N/A",
+        "#N/D",
+        "#¡N/A!",
+    }
+)
+
+SEND_SUMMARY_INVALID_GROUP_PATTERNS: Final[tuple[str, ...]] = (
+    "ERROR",
+    "NO_HOMOLOG",
+    "NO HOMOLOG",
+    "NO_HOMOLOGADO",
+    "NO HOMOLOGADO",
+    "SIN_HOMOLOG",
+    "SIN HOMOLOG",
+    "SIN_HOMOLOGAR",
+    "SIN HOMOLOGAR",
+    "SIN_DICCIONARIO",
+    "SIN DICCIONARIO",
 )
 
 TECHNICAL_OUTPUT_COLUMN_ORDER: Final[tuple[str, ...]] = (
@@ -104,6 +156,8 @@ KWH_COLUMNS: Final[frozenset[str]] = frozenset(
     {
         "kWh Punto Suministro",
         "Físico [KWh]",
+        "Físico Invertido [KWh]",
+        "Diferencia [KWh]",
         "kwh_punto_suministro",
         "fisico_kwh",
     }
@@ -119,6 +173,7 @@ MONEY_COLUMNS: Final[frozenset[str]] = frozenset(
 PERCENT_COLUMNS: Final[frozenset[str]] = frozenset(
     {
         "%",
+        "Diferencia [%]",
         "porcentaje",
     }
 )
@@ -284,13 +339,111 @@ def prepare_regulados_v01_dictionary_dataframe(
     return pd.DataFrame(rows, columns=DICTIONARY_SHEET_COLUMNS)
 
 
+def build_regulados_v01_resumen_envio_dataframe(
+    df: pd.DataFrame,
+) -> pd.DataFrame:
+    """Construye la hoja `resumen_envio` del Excel subible.
+
+    Replica la tabla dinámica manual usada operacionalmente:
+
+    - filas: GRUPO_EMPRESAS;
+    - columnas: MES;
+    - valores: suma de Físico [KWh];
+    - total general por grupo;
+    - total general por mes;
+    - total general anual.
+
+    La limpieza de grupos no válidos se aplica solo a esta hoja. El detalle
+    oficial `ventas_reguladas` queda completo e intacto.
+    """
+    data = _coerce_or_prepare_official_dataframe(df)
+
+    source = data.loc[
+        :,
+        [
+            SEND_SUMMARY_ROW_COLUMN,
+            SEND_SUMMARY_MONTH_COLUMN,
+            SEND_SUMMARY_VALUE_COLUMN,
+        ],
+    ].copy(deep=True)
+
+    source[SEND_SUMMARY_ROW_COLUMN] = (
+        source[SEND_SUMMARY_ROW_COLUMN].fillna("").astype(str).str.strip()
+    )
+    source = _filter_resumen_envio_valid_groups(source)
+
+    source[SEND_SUMMARY_MONTH_COLUMN] = _to_integer_series(
+        source[SEND_SUMMARY_MONTH_COLUMN],
+        SEND_SUMMARY_MONTH_COLUMN,
+    )
+    source[SEND_SUMMARY_VALUE_COLUMN] = pd.to_numeric(
+        source[SEND_SUMMARY_VALUE_COLUMN],
+        errors="raise",
+    )
+
+    if source.empty:
+        return _empty_resumen_envio_dataframe()
+
+    grouped = source.groupby(
+        [SEND_SUMMARY_ROW_COLUMN, SEND_SUMMARY_MONTH_COLUMN],
+        dropna=False,
+        as_index=False,
+    )[SEND_SUMMARY_VALUE_COLUMN].sum()
+
+    pivot = grouped.pivot(
+        index=SEND_SUMMARY_ROW_COLUMN,
+        columns=SEND_SUMMARY_MONTH_COLUMN,
+        values=SEND_SUMMARY_VALUE_COLUMN,
+    ).fillna(0.0)
+
+    month_columns = sorted(int(column) for column in pivot.columns)
+    pivot = pivot.reindex(columns=month_columns)
+    pivot = pivot.sort_index(kind="stable")
+
+    pivot[SEND_SUMMARY_TOTAL_COLUMN] = pivot.sum(axis=1)
+
+    total_row = pivot.sum(axis=0).to_frame().T
+    total_row.index = [SEND_SUMMARY_TOTAL_ROW_LABEL]
+
+    result = pd.concat([pivot, total_row], axis=0).reset_index()
+
+    first_column = result.columns[0]
+    if first_column != SEND_SUMMARY_ROW_COLUMN:
+        result = result.rename(columns={first_column: SEND_SUMMARY_ROW_COLUMN})
+
+    ordered_columns: list[str | int] = [
+        SEND_SUMMARY_ROW_COLUMN,
+        *month_columns,
+        SEND_SUMMARY_TOTAL_COLUMN,
+    ]
+
+    return result.loc[:, ordered_columns]
+
+
+def build_regulados_v01_alertas_dataframe(df: pd.DataFrame) -> pd.DataFrame:
+    """Construye la hoja `alertas` del Excel oficial.
+
+    La validación operacional se ejecuta sobre el detalle anual final. Esto es
+    importante en modo acumulativo: si el archivo ya contenía meses anteriores,
+    la hoja `alertas` se recalcula con el estado completo del Excel anual y no
+    solo con el último mes procesado.
+
+    Acepta tanto el DataFrame interno del pipeline como el DataFrame oficial ya
+    preparado para Excel. En ambos casos delega las reglas de validación a la
+    capa `ventas_interno.validation`.
+    """
+    validation_input = _coerce_or_prepare_alertas_input_dataframe(df)
+
+    return build_regulados_alertas_dataframe(validation_input)
+
+
 def build_regulados_v01_summary(df: pd.DataFrame) -> pd.DataFrame:
     """Construye resumen operacional desde la salida oficial limpia.
 
-    Esta función queda disponible para control interno, pero el reporte Excel
-    oficial no escribe hoja resumen por defecto.
+    Esta función queda disponible para control interno. No corresponde a la
+    hoja `resumen_envio` del archivo subible.
     """
-    data = _coerce_official_dataframe(df)
+    data = _coerce_or_prepare_official_dataframe(df)
 
     rows: list[dict[str, object]] = [
         {
@@ -380,6 +533,10 @@ def write_regulados_v01_excel(
     cumulative: bool = True,
     replace_existing_periods: bool = True,
     sheet_name: str = DEFAULT_EXCEL_SHEET_NAME,
+    include_resumen_envio: bool = True,
+    resumen_envio_sheet_name: str = DEFAULT_SEND_SUMMARY_SHEET_NAME,
+    include_alertas: bool = True,
+    alertas_sheet_name: str = DEFAULT_ALERTAS_SHEET_NAME,
     dictionaries: Any | None = None,
     dictionary_sheet_name: str = DEFAULT_DICTIONARY_SHEET_NAME,
     include_summary: bool = False,
@@ -391,26 +548,30 @@ def write_regulados_v01_excel(
     existe, conserva los meses anteriores y agrega el nuevo mes. Si el mes ya
     existía, lo reemplaza para evitar duplicados.
 
-    Hoja oficial:
-    - ventas_reguladas
+    Hojas subibles por defecto:
+    - ventas_reguladas: detalle oficial;
+    - resumen_envio: matriz equivalente a la tabla dinámica manual;
+    - alertas: validaciones operacionales agregadas;
+    - diccionarios: cuando el caller entrega los diccionarios usados.
 
-    Hoja de diccionarios:
-    - diccionarios, cuando el caller entrega los diccionarios usados.
-
-    La hoja resumen no se escribe por defecto. Queda desactivada porque el
-    archivo anual subible no debe exigir eliminación manual de hojas auxiliares.
+    La hoja `resumen` no se escribe por defecto. Queda reservada para control
+    interno, no para el archivo subible estándar.
     """
-    _validate_sheet_name(sheet_name)
+    sheet_names = [sheet_name]
+
+    if include_resumen_envio:
+        sheet_names.append(resumen_envio_sheet_name)
+
+    if include_alertas:
+        sheet_names.append(alertas_sheet_name)
 
     if dictionaries is not None:
-        _validate_sheet_name(dictionary_sheet_name)
-        if sheet_name == dictionary_sheet_name:
-            raise OutputReguladosError("sheet_name y dictionary_sheet_name deben ser distintos.")
+        sheet_names.append(dictionary_sheet_name)
 
     if include_summary:
-        _validate_sheet_name(summary_sheet_name)
-        if summary_sheet_name in {sheet_name, dictionary_sheet_name}:
-            raise OutputReguladosError("summary_sheet_name debe ser distinto de las demás hojas.")
+        sheet_names.append(summary_sheet_name)
+
+    _validate_sheet_names(sheet_names)
 
     output = _prepare_output_path_for_excel(
         output_path,
@@ -438,6 +599,30 @@ def write_regulados_v01_excel(
             writer.sheets[sheet_name],
             data,
         )
+
+        if include_resumen_envio:
+            resumen_envio = build_regulados_v01_resumen_envio_dataframe(data)
+            resumen_envio.to_excel(
+                writer,
+                sheet_name=resumen_envio_sheet_name,
+                index=False,
+            )
+            _format_resumen_envio_sheet(
+                writer.sheets[resumen_envio_sheet_name],
+                resumen_envio,
+            )
+
+        if include_alertas:
+            alertas = build_regulados_v01_alertas_dataframe(data)
+            alertas.to_excel(
+                writer,
+                sheet_name=alertas_sheet_name,
+                index=False,
+            )
+            _format_alertas_sheet(
+                writer.sheets[alertas_sheet_name],
+                alertas,
+            )
 
         if dictionaries is not None:
             dictionary_data = prepare_regulados_v01_dictionary_dataframe(dictionaries)
@@ -505,6 +690,49 @@ def write_regulados_v01_csv(
     return output
 
 
+def _coerce_or_prepare_alertas_input_dataframe(df: pd.DataFrame) -> pd.DataFrame:
+    _ensure_dataframe(df, stage="alertas")
+
+    if all(column in df.columns for column in OFFICIAL_OUTPUT_COLUMNS):
+        official = _coerce_official_dataframe(df)
+
+        return pd.DataFrame(
+            {
+                internal_column: official[official_column]
+                for official_column, internal_column in ALERTAS_INPUT_FROM_OFFICIAL_MAPPING
+            }
+        )
+
+    return df.copy(deep=True)
+
+
+def _filter_resumen_envio_valid_groups(df: pd.DataFrame) -> pd.DataFrame:
+    """Excluye grupos no válidos solo para la hoja `resumen_envio`.
+
+    La exclusión se aplica antes de calcular la matriz y sus totales. Por eso
+    el `Total general` queda limpio y no requiere filtros manuales en Excel.
+    """
+    normalized = df[SEND_SUMMARY_ROW_COLUMN].fillna("").astype(str).str.strip().str.upper()
+
+    invalid_exact = normalized.isin(SEND_SUMMARY_INVALID_GROUP_VALUES)
+    invalid_pattern = normalized.apply(
+        lambda value: any(pattern in value for pattern in SEND_SUMMARY_INVALID_GROUP_PATTERNS)
+    )
+
+    valid_mask = ~(invalid_exact | invalid_pattern)
+
+    return df.loc[valid_mask].copy(deep=True)
+
+
+def _empty_resumen_envio_dataframe() -> pd.DataFrame:
+    return pd.DataFrame(
+        columns=[
+            SEND_SUMMARY_ROW_COLUMN,
+            SEND_SUMMARY_TOTAL_COLUMN,
+        ]
+    )
+
+
 def _combine_annual_official_data(
     existing_data: pd.DataFrame,
     new_data: pd.DataFrame,
@@ -546,6 +774,13 @@ def _read_existing_official_data(
         ) from exc
 
     return _coerce_official_dataframe(data)
+
+
+def _coerce_or_prepare_official_dataframe(df: pd.DataFrame) -> pd.DataFrame:
+    if all(column in df.columns for column in OFFICIAL_OUTPUT_COLUMNS):
+        return _coerce_official_dataframe(df)
+
+    return prepare_regulados_v01_output_dataframe(df)
 
 
 def _coerce_official_dataframe(df: pd.DataFrame) -> pd.DataFrame:
@@ -799,6 +1034,38 @@ def _format_data_sheet(worksheet, df: pd.DataFrame) -> None:
     _format_number_columns(worksheet, df.columns)
 
 
+def _format_resumen_envio_sheet(worksheet, df: pd.DataFrame) -> None:
+    worksheet.freeze_panes = "B2"
+    worksheet.auto_filter.ref = worksheet.dimensions
+
+    _format_header_row(worksheet)
+    _format_column_widths(worksheet, df)
+    _format_resumen_envio_number_columns(worksheet, df.columns)
+
+
+def _format_resumen_envio_number_columns(
+    worksheet,
+    columns: Sequence[str | int],
+) -> None:
+    for column_index, column_name in enumerate(columns, start=1):
+        if column_name == SEND_SUMMARY_ROW_COLUMN:
+            continue
+
+        column_letter = get_column_letter(column_index)
+
+        for cell in worksheet[column_letter][1:]:
+            cell.number_format = "#,##0"
+
+
+def _format_alertas_sheet(worksheet, df: pd.DataFrame) -> None:
+    worksheet.freeze_panes = "A2"
+    worksheet.auto_filter.ref = worksheet.dimensions
+
+    _format_header_row(worksheet)
+    _format_column_widths(worksheet, df)
+    _format_number_columns(worksheet, df.columns)
+
+
 def _format_dictionary_sheet(worksheet, df: pd.DataFrame) -> None:
     worksheet.freeze_panes = "A2"
     worksheet.auto_filter.ref = worksheet.dimensions
@@ -834,19 +1101,65 @@ def _format_column_widths(
     max_width: int = 60,
     sample_rows: int = 1000,
 ) -> None:
+    """Ajusta anchos de columnas de forma robusta para Excel.
+
+    No asume que los valores del DataFrame sean texto. Esto es relevante para
+    hojas como `alertas`, donde conviven columnas de texto, enteros, floats,
+    nulos y porcentajes.
+
+    El cálculo se hace sobre una muestra acotada para evitar costos innecesarios
+    en archivos grandes.
+    """
+    if min_width < 0:
+        raise ValueError(f"min_width debe ser mayor o igual a 0. Valor: {min_width}")
+
+    if max_width < min_width:
+        raise ValueError(
+            "max_width debe ser mayor o igual que min_width. "
+            f"Valores: min_width={min_width}, max_width={max_width}"
+        )
+
+    if sample_rows <= 0:
+        raise ValueError(f"sample_rows debe ser mayor que 0. Valor recibido: {sample_rows}")
+
     for column_index, column_name in enumerate(df.columns, start=1):
         column_letter = get_column_letter(column_index)
 
-        header_width = len(str(column_name)) + 2
+        header_width = _excel_display_length(column_name) + 2
+        data_width = _max_excel_display_width(
+            df[column_name],
+            sample_rows=sample_rows,
+        )
 
-        if df.empty:
-            data_width = min_width
-        else:
-            sample = df[column_name].head(sample_rows)
-            data_width = int(sample.astype(str).map(len).max()) + 2
-
-        width = min(max(header_width, data_width, min_width), max_width)
+        width = min(max(header_width, data_width + 2, min_width), max_width)
         worksheet.column_dimensions[column_letter].width = width
+
+
+def _max_excel_display_width(
+    series: pd.Series,
+    *,
+    sample_rows: int,
+) -> int:
+    """Calcula el ancho máximo visible de una serie para estimar ancho Excel."""
+    if series.empty:
+        return 0
+
+    sample = series.head(sample_rows)
+    widths = sample.map(_excel_display_length)
+    max_width = widths.max()
+
+    if pd.isna(max_width):
+        return 0
+
+    return int(max_width)
+
+
+def _excel_display_length(value: object) -> int:
+    """Retorna largo seguro de un valor para estimar ancho de columna Excel."""
+    if pd.isna(value):
+        return 0
+
+    return len(str(value))
 
 
 def _format_number_columns(
@@ -882,6 +1195,19 @@ def _excel_number_format(column_name: str) -> str | None:
         return "0.000000"
 
     return None
+
+
+def _validate_sheet_names(sheet_names: Sequence[str]) -> None:
+    for sheet_name in sheet_names:
+        _validate_sheet_name(sheet_name)
+
+    duplicated = sorted(
+        {sheet_name for sheet_name in sheet_names if sheet_names.count(sheet_name) > 1}
+    )
+    if duplicated:
+        raise OutputReguladosError(
+            f"Los nombres de hoja deben ser únicos. Duplicados: {duplicated}"
+        )
 
 
 def _validate_sheet_name(sheet_name: str) -> None:
@@ -991,17 +1317,28 @@ def _validate_period(*, year: int, month: int) -> None:
 
 __all__ = [
     "DEFAULT_CSV_ENCODING",
+    "DEFAULT_ALERTAS_SHEET_NAME",
     "DEFAULT_CSV_SEPARATOR",
     "DEFAULT_DICTIONARY_SHEET_NAME",
     "DEFAULT_EXCEL_SHEET_NAME",
+    "DEFAULT_SEND_SUMMARY_SHEET_NAME",
     "DEFAULT_SUMMARY_SHEET_NAME",
     "DICTIONARY_SHEET_COLUMNS",
     "OFFICIAL_OUTPUT_COLUMNS",
     "OutputReguladosError",
     "REQUIRED_OUTPUT_COLUMNS",
+    "SEND_SUMMARY_INVALID_GROUP_PATTERNS",
+    "SEND_SUMMARY_INVALID_GROUP_VALUES",
+    "SEND_SUMMARY_MONTH_COLUMN",
+    "SEND_SUMMARY_ROW_COLUMN",
+    "SEND_SUMMARY_TOTAL_COLUMN",
+    "SEND_SUMMARY_TOTAL_ROW_LABEL",
+    "SEND_SUMMARY_VALUE_COLUMN",
     "TECHNICAL_OUTPUT_COLUMN_ORDER",
     "build_regulados_output_filename",
     "build_regulados_output_path",
+    "build_regulados_v01_alertas_dataframe",
+    "build_regulados_v01_resumen_envio_dataframe",
     "build_regulados_v01_summary",
     "prepare_regulados_v01_dictionary_dataframe",
     "prepare_regulados_v01_output_dataframe",

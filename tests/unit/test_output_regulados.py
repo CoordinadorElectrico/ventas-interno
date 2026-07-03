@@ -12,17 +12,30 @@ from pandas.testing import assert_frame_equal
 from ventas_interno.outputs.regulados import (
     DEFAULT_DICTIONARY_SHEET_NAME,
     DEFAULT_EXCEL_SHEET_NAME,
+    DEFAULT_SEND_SUMMARY_SHEET_NAME,
     DEFAULT_SUMMARY_SHEET_NAME,
     DICTIONARY_SHEET_COLUMNS,
     OFFICIAL_OUTPUT_COLUMNS,
+    SEND_SUMMARY_INVALID_GROUP_PATTERNS,
+    SEND_SUMMARY_INVALID_GROUP_VALUES,
+    SEND_SUMMARY_MONTH_COLUMN,
+    SEND_SUMMARY_ROW_COLUMN,
+    SEND_SUMMARY_TOTAL_COLUMN,
+    SEND_SUMMARY_TOTAL_ROW_LABEL,
+    SEND_SUMMARY_VALUE_COLUMN,
     OutputReguladosError,
     build_regulados_output_filename,
     build_regulados_output_path,
+    build_regulados_v01_resumen_envio_dataframe,
     prepare_regulados_v01_dictionary_dataframe,
     prepare_regulados_v01_output_dataframe,
     prepare_regulados_v01_technical_dataframe,
     write_regulados_v01_csv,
     write_regulados_v01_excel,
+)
+from ventas_interno.validation.schemas_regulados import (
+    REGULADOS_ALERTAS_OUTPUT_COLUMNS,
+    REGULADOS_ALERTAS_SHEET_NAME,
 )
 
 
@@ -206,7 +219,56 @@ def test_prepare_regulados_v01_dictionary_dataframe_desde_config() -> None:
     assert "ACCIONA_ENERGIA" in set(result["LLAVE"])
 
 
-def test_write_regulados_v01_excel_crea_reporte_oficial_sin_resumen(
+def test_build_regulados_v01_resumen_envio_dataframe_replica_tabla_dinamica_manual() -> None:
+    source = _regulados_con_ventar_base()
+    duplicated = pd.concat([source, source.iloc[[0]]], ignore_index=True)
+
+    resumen = build_regulados_v01_resumen_envio_dataframe(duplicated)
+
+    assert list(resumen.columns) == _expected_resumen_envio_columns(5)
+    assert "0" not in set(resumen[SEND_SUMMARY_ROW_COLUMN])
+
+    row_otro = _resumen_row(resumen, "OTRO")
+    row_total = _resumen_row(resumen, SEND_SUMMARY_TOTAL_ROW_LABEL)
+
+    assert row_otro[5] == pytest.approx(23_000.0)
+    assert row_otro[SEND_SUMMARY_TOTAL_COLUMN] == pytest.approx(23_000.0)
+
+    assert row_total[5] == pytest.approx(23_000.0)
+    assert row_total[SEND_SUMMARY_TOTAL_COLUMN] == pytest.approx(23_000.0)
+
+
+def test_build_regulados_v01_resumen_envio_dataframe_excluye_grupos_invalidos() -> None:
+    source = _regulados_con_ventar_base()
+
+    invalid_rows = source.copy(deep=True)
+    invalid_rows["grupo_empresas"] = [
+        "",
+        "0",
+        "ERROR_HOMOLOGACION",
+    ]
+    invalid_rows["fisico_kwh"] = [
+        100_000.0,
+        200_000.0,
+        300_000.0,
+    ]
+
+    combined = pd.concat([source, invalid_rows], ignore_index=True)
+
+    resumen = build_regulados_v01_resumen_envio_dataframe(combined)
+
+    assert "" not in set(resumen[SEND_SUMMARY_ROW_COLUMN])
+    assert "0" not in set(resumen[SEND_SUMMARY_ROW_COLUMN])
+    assert "ERROR_HOMOLOGACION" not in set(resumen[SEND_SUMMARY_ROW_COLUMN])
+
+    expected_total = _expected_resumen_envio_total(combined)
+    total_row = _resumen_row(resumen, SEND_SUMMARY_TOTAL_ROW_LABEL)
+
+    assert total_row[5] == pytest.approx(expected_total)
+    assert total_row[SEND_SUMMARY_TOTAL_COLUMN] == pytest.approx(expected_total)
+
+
+def test_write_regulados_v01_excel_crea_reporte_oficial_con_resumen_envio_alertas_y_diccionarios(
     tmp_path: Path,
 ) -> None:
     output_path = tmp_path / "ventas_reguladas_2026.xlsx"
@@ -224,6 +286,8 @@ def test_write_regulados_v01_excel_crea_reporte_oficial_sin_resumen(
     try:
         assert workbook.sheetnames == [
             DEFAULT_EXCEL_SHEET_NAME,
+            DEFAULT_SEND_SUMMARY_SHEET_NAME,
+            REGULADOS_ALERTAS_SHEET_NAME,
             DEFAULT_DICTIONARY_SHEET_NAME,
         ]
         assert DEFAULT_SUMMARY_SHEET_NAME not in workbook.sheetnames
@@ -231,17 +295,33 @@ def test_write_regulados_v01_excel_crea_reporte_oficial_sin_resumen(
         workbook.close()
 
     data = pd.read_excel(output_path, sheet_name=DEFAULT_EXCEL_SHEET_NAME)
+    resumen_envio = pd.read_excel(
+        output_path,
+        sheet_name=DEFAULT_SEND_SUMMARY_SHEET_NAME,
+    )
+    alertas = pd.read_excel(
+        output_path,
+        sheet_name=REGULADOS_ALERTAS_SHEET_NAME,
+    )
     dictionaries = pd.read_excel(
         output_path,
         sheet_name=DEFAULT_DICTIONARY_SHEET_NAME,
     )
 
     assert list(data.columns) == list(OFFICIAL_OUTPUT_COLUMNS)
+    assert list(resumen_envio.columns) == _expected_resumen_envio_columns(5)
+    assert list(alertas.columns) == list(REGULADOS_ALERTAS_OUTPUT_COLUMNS)
     assert list(dictionaries.columns) == list(DICTIONARY_SHEET_COLUMNS)
     assert len(data) == 3
 
+    expected_total = _expected_resumen_envio_total(data)
+    total_row = _resumen_row(resumen_envio, SEND_SUMMARY_TOTAL_ROW_LABEL)
 
-def test_write_regulados_v01_excel_sin_diccionarios_crea_solo_hoja_oficial(
+    assert total_row[5] == pytest.approx(expected_total)
+    assert total_row[SEND_SUMMARY_TOTAL_COLUMN] == pytest.approx(expected_total)
+
+
+def test_write_regulados_v01_excel_sin_diccionarios_crea_oficial_resumen_envio_y_alertas(
     tmp_path: Path,
 ) -> None:
     output_path = tmp_path / "ventas_reguladas_2026.xlsx"
@@ -253,9 +333,66 @@ def test_write_regulados_v01_excel_sin_diccionarios_crea_solo_hoja_oficial(
 
     workbook = load_workbook(output_path, read_only=True)
     try:
-        assert workbook.sheetnames == [DEFAULT_EXCEL_SHEET_NAME]
+        assert workbook.sheetnames == [
+            DEFAULT_EXCEL_SHEET_NAME,
+            DEFAULT_SEND_SUMMARY_SHEET_NAME,
+            REGULADOS_ALERTAS_SHEET_NAME,
+        ]
+        assert DEFAULT_DICTIONARY_SHEET_NAME not in workbook.sheetnames
+        assert DEFAULT_SUMMARY_SHEET_NAME not in workbook.sheetnames
     finally:
         workbook.close()
+
+    data = pd.read_excel(output_path, sheet_name=DEFAULT_EXCEL_SHEET_NAME)
+    resumen_envio = pd.read_excel(
+        output_path,
+        sheet_name=DEFAULT_SEND_SUMMARY_SHEET_NAME,
+    )
+    alertas = pd.read_excel(
+        output_path,
+        sheet_name=REGULADOS_ALERTAS_SHEET_NAME,
+    )
+
+    assert list(data.columns) == list(OFFICIAL_OUTPUT_COLUMNS)
+    assert list(resumen_envio.columns) == _expected_resumen_envio_columns(5)
+    assert list(alertas.columns) == list(REGULADOS_ALERTAS_OUTPUT_COLUMNS)
+
+    expected_total = _expected_resumen_envio_total(data)
+    total_row = _resumen_row(resumen_envio, SEND_SUMMARY_TOTAL_ROW_LABEL)
+
+    assert total_row[5] == pytest.approx(expected_total)
+    assert total_row[SEND_SUMMARY_TOTAL_COLUMN] == pytest.approx(expected_total)
+
+
+def test_write_regulados_v01_excel_permite_desactivar_resumen_envio(
+    tmp_path: Path,
+) -> None:
+    output_path = tmp_path / "ventas_reguladas_2026.xlsx"
+
+    write_regulados_v01_excel(
+        _regulados_con_ventar_base(),
+        output_path,
+        dictionaries=_fake_homologation_config(),
+        include_resumen_envio=False,
+    )
+
+    workbook = load_workbook(output_path, read_only=True)
+    try:
+        assert workbook.sheetnames == [
+            DEFAULT_EXCEL_SHEET_NAME,
+            REGULADOS_ALERTAS_SHEET_NAME,
+            DEFAULT_DICTIONARY_SHEET_NAME,
+        ]
+        assert DEFAULT_SEND_SUMMARY_SHEET_NAME not in workbook.sheetnames
+    finally:
+        workbook.close()
+
+    alertas = pd.read_excel(
+        output_path,
+        sheet_name=REGULADOS_ALERTAS_SHEET_NAME,
+    )
+
+    assert list(alertas.columns) == list(REGULADOS_ALERTAS_OUTPUT_COLUMNS)
 
 
 def test_write_regulados_v01_excel_acumula_meses_en_archivo_anual(
@@ -275,9 +412,32 @@ def test_write_regulados_v01_excel_acumula_meses_en_archivo_anual(
     )
 
     data = pd.read_excel(output_path, sheet_name=DEFAULT_EXCEL_SHEET_NAME)
+    resumen_envio = pd.read_excel(
+        output_path,
+        sheet_name=DEFAULT_SEND_SUMMARY_SHEET_NAME,
+    )
+    alertas = pd.read_excel(
+        output_path,
+        sheet_name=REGULADOS_ALERTAS_SHEET_NAME,
+    )
 
     assert len(data) == 6
-    assert set(data["MES"]) == {5, 6}
+    assert set(data[SEND_SUMMARY_MONTH_COLUMN]) == {5, 6}
+    assert list(resumen_envio.columns) == _expected_resumen_envio_columns(5, 6)
+    assert list(alertas.columns) == list(REGULADOS_ALERTAS_OUTPUT_COLUMNS)
+
+    data_5 = data.loc[data[SEND_SUMMARY_MONTH_COLUMN] == 5].copy()
+    data_6 = data.loc[data[SEND_SUMMARY_MONTH_COLUMN] == 6].copy()
+
+    total_5 = _expected_resumen_envio_total(data_5)
+    total_6 = _expected_resumen_envio_total(data_6)
+    total_all = _expected_resumen_envio_total(data)
+
+    total_row = _resumen_row(resumen_envio, SEND_SUMMARY_TOTAL_ROW_LABEL)
+
+    assert total_row[5] == pytest.approx(total_5)
+    assert total_row[6] == pytest.approx(total_6)
+    assert total_row[SEND_SUMMARY_TOTAL_COLUMN] == pytest.approx(total_all)
 
 
 def test_write_regulados_v01_excel_reemplaza_periodo_existente_por_defecto(
@@ -293,9 +453,24 @@ def test_write_regulados_v01_excel_reemplaza_periodo_existente_por_defecto(
     write_regulados_v01_excel(recalculated, output_path)
 
     data = pd.read_excel(output_path, sheet_name=DEFAULT_EXCEL_SHEET_NAME)
+    resumen_envio = pd.read_excel(
+        output_path,
+        sheet_name=DEFAULT_SEND_SUMMARY_SHEET_NAME,
+    )
+    alertas = pd.read_excel(
+        output_path,
+        sheet_name=REGULADOS_ALERTAS_SHEET_NAME,
+    )
 
     assert len(data) == 3
     assert data["VENTAR"].sum() == pytest.approx(600.0)
+    assert list(alertas.columns) == list(REGULADOS_ALERTAS_OUTPUT_COLUMNS)
+
+    expected_total = _expected_resumen_envio_total(data)
+    total_row = _resumen_row(resumen_envio, SEND_SUMMARY_TOTAL_ROW_LABEL)
+
+    assert total_row[5] == pytest.approx(expected_total)
+    assert total_row[SEND_SUMMARY_TOTAL_COLUMN] == pytest.approx(expected_total)
 
 
 def test_write_regulados_v01_excel_falla_si_periodo_existe_y_no_reemplaza(
@@ -484,6 +659,52 @@ def test_write_regulados_v01_csv_no_muta_dataframe_de_entrada(
     )
 
     assert_frame_equal(source, original)
+
+
+def _expected_resumen_envio_columns(*months: int) -> list[str | int]:
+    return [
+        SEND_SUMMARY_ROW_COLUMN,
+        *months,
+        SEND_SUMMARY_TOTAL_COLUMN,
+    ]
+
+
+def _expected_resumen_envio_total(data: pd.DataFrame) -> float:
+    """Calcula el total esperado para la hoja resumen_envio.
+
+    El helper acepta:
+    - DataFrame interno del pipeline, con columnas snake_case.
+    - DataFrame oficial leído desde Excel, con columnas finales.
+
+    La regla operacional es la misma del writer: el detalle oficial conserva
+    todo, pero el resumen de envío excluye grupos inválidos antes de sumar.
+    """
+    if SEND_SUMMARY_ROW_COLUMN in data.columns:
+        official = data.copy(deep=True)
+    else:
+        official = prepare_regulados_v01_output_dataframe(data)
+
+    normalized = official[SEND_SUMMARY_ROW_COLUMN].fillna("").astype(str).str.strip().str.upper()
+
+    invalid_exact = normalized.isin(SEND_SUMMARY_INVALID_GROUP_VALUES)
+    invalid_pattern = normalized.apply(
+        lambda value: any(pattern in value for pattern in SEND_SUMMARY_INVALID_GROUP_PATTERNS)
+    )
+
+    valid_mask = ~(invalid_exact | invalid_pattern)
+
+    return float(official.loc[valid_mask, SEND_SUMMARY_VALUE_COLUMN].sum())
+
+
+def _resumen_row(
+    resumen: pd.DataFrame,
+    grupo_empresas: str,
+) -> pd.Series:
+    matches = resumen[resumen[SEND_SUMMARY_ROW_COLUMN] == grupo_empresas]
+
+    assert len(matches) == 1
+
+    return matches.iloc[0]
 
 
 def _regulados_con_ventar_base(
