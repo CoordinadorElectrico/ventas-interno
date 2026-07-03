@@ -74,6 +74,13 @@ El formato sigue una estructura simple inspirada en Keep a Changelog, separando 
 - Homologación funcional de `grupo_empresas` desde `bloque_regulado`.
 - Flujo integrado de regulados v0.1 para orquestar ingesta, normalización, homologación y cálculo VENTAR.
 - Pruebas de integración del flujo regulado v0.1 sin balances reales.
+- Se agrega módulo de salida para regulados v0.1, con generación de Excel revisable y CSV técnico desde el dataset `regulados_con_ventar`.
+- Se incorporan validaciones de columnas mínimas, nombre de archivo estándar por periodo y protección contra sobrescritura accidental.
+- Se agrega módulo de salida para regulados v0.1, con generación de Excel anual oficial acumulativo.
+- El archivo oficial `ventas_reguladas_YYYY.xlsx` contiene hoja `ventas_reguladas` limpia y hoja `diccionarios`, sin rutas locales, sin columnas técnicas y sin hoja de resumen.
+- La escritura anual reemplaza periodos ya existentes para evitar duplicados al recalcular un mes.
+- Se incorporan tests unitarios para nombre de salida, columnas oficiales, escritura Excel, acumulación anual y validaciones.
+- Se corrige `.gitignore` para no ignorar paquetes fuente llamados `outputs`.
 
 ### Not included yet
 
