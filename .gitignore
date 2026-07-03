@@ -2,39 +2,41 @@
 .venv/
 venv/
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
+*$py.class
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
 
 # Variables locales
 .env
 .env.*
 
 # Datos productivos
-data/raw/**/*
-data/staging/**/*
-data/processed/**/*
-data/final/**/*
+/data/raw/**/*
+/data/staging/**/*
+/data/processed/**/*
+/data/final/**/*
 
 # Permitir mantener carpetas vacías con .gitkeep
-!data/raw/.gitkeep
-!data/staging/.gitkeep
-!data/processed/.gitkeep
-!data/final/.gitkeep
+!/data/raw/.gitkeep
+!/data/staging/.gitkeep
+!/data/processed/.gitkeep
+!/data/final/.gitkeep
 
 # Reportes y logs generados
-reports/validation/**/*
-reports/audit/**/*
-reports/excel/**/*
-logs/**/*
+/reports/validation/**/*
+/reports/audit/**/*
+/reports/excel/**/*
+/logs/**/*
 
-!reports/validation/.gitkeep
-!reports/audit/.gitkeep
-!reports/excel/.gitkeep
-!logs/.gitkeep
+!/reports/validation/.gitkeep
+!/reports/audit/.gitkeep
+!/reports/excel/.gitkeep
+!/logs/.gitkeep
 
 # Bases locales
 *.duckdb
@@ -47,10 +49,10 @@ logs/**/*
 ~$*.xls
 *.tmp
 
-# Outputs locales
-outputs/
-dist/
-build/
+# Outputs locales generados en la raíz del repo
+/outputs/
+/dist/
+/build/
 
 # IDE
 .vscode/
@@ -61,5 +63,5 @@ build/
 Thumbs.db
 
 # Configuración local no versionada
-config/*.local.toml
-config/local/
+/config/*.local.toml
+/config/local/
