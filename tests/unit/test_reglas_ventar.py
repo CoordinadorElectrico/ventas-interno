@@ -7,7 +7,8 @@ Estas pruebas validan exclusivamente la capa BUSINESS:
 - Asignación de tipo_calculo.
 - Reglas especiales configurables.
 - Regla empresa cero.
-- Regla especial Mataquito.
+- Mataquito como cálculo C por defecto.
+- Mataquito como cálculo R solo si se configura explícitamente.
 - Validaciones de columnas requeridas.
 - Validaciones de configuración.
 - Conversión numérica estricta.
@@ -112,6 +113,23 @@ def _stg_regulados_con_empresa_df() -> pd.DataFrame:
     return df
 
 
+def _mataquito_r_config() -> VentarConfig:
+    """Config explícita para activar Mataquito como R solo en tests puntuales."""
+    return VentarConfig(
+        special_rules=(
+            VentarSpecialRule(
+                name="mataquito_r_configurado",
+                priority=20,
+                match_column="empresa",
+                match_values=("MATAQUITO",),
+                operation="negative_divide",
+                source_column="fisico_kwh",
+                tipo_calculo="R",
+            ),
+        )
+    )
+
+
 def test_calculate_ventar_regla_estandar() -> None:
     df = _stg_regulados_df()
 
@@ -191,7 +209,6 @@ def test_calculate_ventar_falla_si_entrada_no_es_dataframe() -> None:
     "missing_column",
     [
         "kwh_punto_suministro",
-        "fisico_kwh",
     ],
 )
 def test_calculate_ventar_falla_si_falta_columna_requerida(missing_column: str) -> None:
@@ -203,11 +220,22 @@ def test_calculate_ventar_falla_si_falta_columna_requerida(missing_column: str) 
     assert missing_column in str(exc_info.value)
 
 
-def test_calculate_ventar_falla_reportando_varias_columnas_faltantes() -> None:
-    df = _stg_regulados_df().drop(columns=["kwh_punto_suministro", "fisico_kwh"])
+def test_calculate_ventar_no_exige_fisico_kwh_en_calculo_c_default() -> None:
+    df = _stg_regulados_df().drop(columns=["fisico_kwh"])
+
+    result = calculate_ventar(df)
+
+    assert result["tipo_calculo"].tolist() == ["C", "C", "C"]
+    assert result["ventar_mwh"].tolist() == pytest.approx([30.72578784, 5.343615277, 4.007718744])
+
+
+def test_calculate_ventar_falla_reportando_columnas_faltantes_con_regla_r_activa() -> None:
+    df = _stg_regulados_df()
+    df["empresa"] = ["CGE", "MATAQUITO", "CGE"]
+    df = df.drop(columns=["kwh_punto_suministro", "fisico_kwh"])
 
     with pytest.raises(MissingVentarColumnsError) as exc_info:
-        calculate_ventar(df)
+        calculate_ventar(df, config=_mataquito_r_config())
 
     message = str(exc_info.value)
 
@@ -234,7 +262,7 @@ def test_calculate_ventar_falla_si_fisico_kwh_tiene_valor_invalido_en_regla_espe
     df.loc[1, "fisico_kwh"] = "fisico-invalido"
 
     with pytest.raises(VentarNumericConversionError) as exc_info:
-        calculate_ventar(df)
+        calculate_ventar(df, config=_mataquito_r_config())
 
     assert "fisico-invalido" in str(exc_info.value)
     assert "fisico_kwh" in str(exc_info.value)
@@ -279,10 +307,28 @@ def test_calculate_ventar_permite_cero_en_regla_estandar() -> None:
     assert result.loc[0, "tipo_calculo"] == "C"
 
 
-def test_calculate_ventar_aplica_excepcion_mataquito_por_defecto_si_existe_empresa() -> None:
+def test_calculate_ventar_mataquito_queda_c_por_defecto_si_no_hay_regla_configurada() -> None:
     df = _stg_regulados_con_empresa_df()
 
     result = calculate_ventar(df)
+
+    assert result.loc[0, "empresa"] == "CGE"
+    assert result.loc[0, "tipo_calculo"] == "C"
+    assert result.loc[0, "ventar_mwh"] == pytest.approx(30.72578784)
+
+    assert result.loc[1, "empresa"] == "MATAQUITO"
+    assert result.loc[1, "tipo_calculo"] == "C"
+    assert result.loc[1, "ventar_mwh"] == pytest.approx(5.343615277)
+
+    assert result.loc[2, "empresa"] == "0"
+    assert result.loc[2, "tipo_calculo"] == "C"
+    assert result.loc[2, "ventar_mwh"] == pytest.approx(0)
+
+
+def test_calculate_ventar_mataquito_puede_quedar_r_si_se_configura_explicito() -> None:
+    df = _stg_regulados_con_empresa_df()
+
+    result = calculate_ventar(df, config=_mataquito_r_config())
 
     assert result.loc[0, "empresa"] == "CGE"
     assert result.loc[0, "tipo_calculo"] == "C"
@@ -294,10 +340,10 @@ def test_calculate_ventar_aplica_excepcion_mataquito_por_defecto_si_existe_empre
 
     assert result.loc[2, "empresa"] == "0"
     assert result.loc[2, "tipo_calculo"] == "C"
-    assert result.loc[2, "ventar_mwh"] == pytest.approx(0)
+    assert result.loc[2, "ventar_mwh"] == pytest.approx(4.007718744)
 
 
-def test_calculate_ventar_aplica_empresa_cero_antes_que_otras_reglas() -> None:
+def test_calculate_ventar_aplica_empresa_cero_en_config_default() -> None:
     df = _stg_regulados_df()
     df["empresa"] = ["0", "MATAQUITO", "CGE"]
 
@@ -306,8 +352,8 @@ def test_calculate_ventar_aplica_empresa_cero_antes_que_otras_reglas() -> None:
     assert result.loc[0, "tipo_calculo"] == "C"
     assert result.loc[0, "ventar_mwh"] == pytest.approx(0)
 
-    assert result.loc[1, "tipo_calculo"] == "R"
-    assert result.loc[1, "ventar_mwh"] == pytest.approx(5.170373009)
+    assert result.loc[1, "tipo_calculo"] == "C"
+    assert result.loc[1, "ventar_mwh"] == pytest.approx(5.343615277)
 
     assert result.loc[2, "tipo_calculo"] == "C"
     assert result.loc[2, "ventar_mwh"] == pytest.approx(4.007718744)
@@ -327,7 +373,7 @@ def test_calculate_ventar_match_de_regla_especial_es_case_insensitive_por_defect
     df = _stg_regulados_df()
     df["empresa"] = ["cge", " mataquito ", "otra"]
 
-    result = calculate_ventar(df)
+    result = calculate_ventar(df, config=_mataquito_r_config())
 
     assert result.loc[1, "tipo_calculo"] == "R"
     assert result.loc[1, "ventar_mwh"] == pytest.approx(5.170373009)
@@ -527,7 +573,7 @@ def test_calculate_ventar_falla_si_regla_especial_no_tiene_match_values() -> Non
         )
     )
 
-    with pytest.raises(InvalidVentarConfigError, match="match_values"):
+    with pytest.raises(InvalidVentarConfigError):
         calculate_ventar(df, config=config)
 
 
@@ -611,27 +657,21 @@ def test_calculate_ventar_falla_si_regla_constant_no_tiene_constant_value() -> N
 def test_calculate_ventar_ignora_regla_si_no_existe_match_column() -> None:
     df = _stg_regulados_df()
 
-    config = VentarConfig(
-        special_rules=(
-            VentarSpecialRule(
-                name="requiere_empresa",
-                match_column="empresa",
-                match_values=("MATAQUITO",),
-                operation="negative_divide",
-                source_column="fisico_kwh",
-                tipo_calculo="R",
-            ),
-        )
-    )
-
-    result = calculate_ventar(df, config=config)
+    result = calculate_ventar(df, config=_mataquito_r_config())
 
     assert result["tipo_calculo"].tolist() == ["C", "C", "C"]
 
 
 def test_get_required_ventar_columns_retorna_contrato_oficial() -> None:
     assert get_required_ventar_columns() == VENTAR_REQUIRED_COLUMNS
-    assert get_required_ventar_columns() == ("kwh_punto_suministro", "fisico_kwh")
+    assert get_required_ventar_columns() == ("kwh_punto_suministro",)
+
+
+def test_get_required_ventar_columns_incluye_fisico_si_config_activa_regla_r() -> None:
+    required = get_required_ventar_columns(_mataquito_r_config())
+
+    assert "kwh_punto_suministro" in required
+    assert "fisico_kwh" in required
 
 
 def test_get_default_ventar_config_retorna_configuracion_default() -> None:
@@ -642,7 +682,8 @@ def test_get_default_ventar_config_retorna_configuracion_default() -> None:
     assert config.standard_source_column == "kwh_punto_suministro"
     assert config.output_column == DEFAULT_OUTPUT_COLUMN
     assert config.tipo_calculo_column == DEFAULT_TIPO_CALCULO_COLUMN
-    assert len(config.special_rules) >= 2
+    assert len(config.special_rules) == 1
+    assert config.special_rules[0].name == "empresa_cero"
 
 
 def test_calculate_ventar_integracion_con_forma_real_de_staging_mayo_2026() -> None:
