@@ -1,28 +1,80 @@
-\# Changelog
+# Changelog
 
+Todos los cambios relevantes del proyecto `ventas-interno` serán documentados en este archivo.
 
+El formato sigue una estructura simple inspirada en Keep a Changelog, separando cambios no liberados de versiones formales.
 
-\## Unreleased
+---
+
+## Unreleased
 
 ### Added
 
+- Estructura base del proyecto para la versión `v0.1`.
+- Configuración inicial del proyecto Python mediante `pyproject.toml`.
+- Archivo `.gitignore` con exclusión de entorno virtual, datos productivos, reportes, logs, archivos temporales y configuración local.
 - Configuración base para settings, rutas, reglas de negocio, validaciones y periodos.
 - Exclusión de archivos `*.local.toml` para configuración local no versionada.
-- Documentación inicial de configuración v0.1.
+- Documentación inicial de configuración `v0.1`.
+- Documentación del alcance funcional de `v0.1`.
+- Documentación de reglas de negocio reguladas.
+- Diccionario de datos regulados separado por etapas:
+  - datos crudos de entrada;
+  - dataset crudo de ingesta `raw_asignacion_dx`;
+  - dataset staging `stg_regulados`;
+  - campos futuros de reglas de negocio y salida.
+- Documentación del contrato de ingesta de `Asignación DX`.
+- Ingesta funcional de la hoja `Asignación DX` desde el Balance mensual definitivo.
+- Validación de existencia de archivo Balance.
+- Validación de existencia de hoja `Asignación DX`.
+- Validación de columnas obligatorias de `Asignación DX`.
+- Lectura de encabezados desde fila 4.
+- Eliminación de filas completamente vacías en la ingesta.
+- Preservación de metadatos de trazabilidad en la ingesta:
+  - `source_file`;
+  - `source_path`;
+  - `source_sheet`;
+  - `source_row`;
+  - `year`;
+  - `month`;
+  - `yymm`.
+- Pruebas unitarias de ingesta de `Asignación DX` con archivos Excel sintéticos.
+- Documentación de normalización de datos regulados.
+- Definición del dataset staging `stg_regulados`.
+- Normalización funcional de datos crudos desde `Asignación DX`.
+- Renombrado de columnas crudas a nombres internos.
+- Limpieza básica de campos de texto.
+- Conversión estricta de columnas numéricas críticas.
+- Conversión estricta de metadatos enteros.
+- Preservación de trazabilidad en staging.
+- Rechazo de columnas pertenecientes a etapas posteriores, como `ventar_mwh`, `tipo_calculo`, `empresa`, `grupo_empresas` y `suministrador`.
+- Pruebas unitarias para normalización de regulados.
 
+### Not included yet
 
+- Cálculo `VENTAR`.
+- Excepción Mataquito configurable aplicada al cálculo.
+- Homologación de empresa.
+- Homologación de grupo de empresas.
+- Homologación de suministrador.
+- Validaciones de negocio completas.
+- Salida mensual/anual regulada.
+- Comparación automática contra `Ventas Reguladas.xlsx`.
+- CLI operativa de `v0.1`.
+- Auditoría completa de ejecución.
 
-\### Added
+---
 
-
-
-\- Estructura base del proyecto para v0.1.
-
-
-
-\## v0.1.0 - Pendiente
-
-
+## v0.1.0 - Pendiente
 
 Primera versión objetivo para automatización de ventas reguladas.
 
+### Alcance previsto
+
+- Lectura de Balance `Asignación DX`.
+- Normalización de regulados.
+- Cálculo `VENTAR`.
+- Excepción Mataquito configurable.
+- Salida mensual/anual regulada.
+- Validaciones básicas.
+- Comparación contra `Ventas Reguladas.xlsx`.
