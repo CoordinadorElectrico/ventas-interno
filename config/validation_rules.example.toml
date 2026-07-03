@@ -1,8 +1,27 @@
+[severity]
+missing_required_file = "error"
+missing_required_sheet = "error"
+missing_required_column = "error"
+invalid_period = "error"
+invalid_balance_version = "error"
+invalid_numeric_energy = "error"
+duplicated_dictionary_key = "error"
+existing_output_without_overwrite = "error"
+
+missing_bloque_homologation = "warning"
+missing_suministrador_homologation = "warning"
+negative_ventar = "warning"
+unexpected_fisico_sign = "warning"
+mataquito_without_exception = "warning"
+comparison_difference = "warning"
+
 [required_files]
-balance_definitivo = true
+balance = true
+manual_ventas_reguladas = false
 
 [required_sheets]
 balance_asignacion_dx = "Asignación DX"
+manual_ventas_reguladas_data = "Data"
 
 [required_columns.asignacion_dx]
 bloque_regulado = "Bloque Regulado"
@@ -15,3 +34,8 @@ monetario_clp = "Monetario [$]"
 [thresholds]
 fisico_vs_punto_min_ratio = 0.85
 fisico_vs_punto_max_ratio = 1.02
+comparison_tolerance_mwh = 0.001
+
+[domains]
+balance_version = ["D"]
+tipo_calculo = ["C", "R"]

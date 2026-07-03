@@ -4,6 +4,12 @@
 
 \## Unreleased
 
+### Added
+
+- Configuración base para settings, rutas, reglas de negocio, validaciones y periodos.
+- Exclusión de archivos `*.local.toml` para configuración local no versionada.
+- Documentación inicial de configuración v0.1.
+
 
 
 \### Added

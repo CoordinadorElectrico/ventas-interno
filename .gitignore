@@ -59,3 +59,7 @@ build/
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Configuración local no versionada
+config/*.local.toml
+config/local/

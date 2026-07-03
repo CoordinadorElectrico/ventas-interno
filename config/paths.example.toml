@@ -1,17 +1,25 @@
-[paths]
-input_root = "C:/RUTA/LOCAL/INSUMOS"
-output_root = "C:/RUTA/LOCAL/SALIDAS"
+[roots]
+input_root = "C:/RUTA/LOCAL/VENTAS_INTERNO/inputs"
+output_root = "C:/RUTA/LOCAL/VENTAS_INTERNO/outputs"
 
-[data]
+[inputs]
+balance_dir_pattern = "{input_root}/{year}/{month:02d}"
+manual_dir_pattern = "{input_root}/{year}/{month:02d}"
+
+[outputs]
+base_dir_pattern = "{output_root}/{year}/{month:02d}"
+final_dir_pattern = "{output_root}/{year}/{month:02d}/final"
+validation_dir_pattern = "{output_root}/{year}/{month:02d}/validation"
+audit_dir_pattern = "{output_root}/{year}/{month:02d}/audit"
+logs_dir_pattern = "{output_root}/{year}/{month:02d}/logs"
+
+[repository_data]
 raw = "data/raw"
 staging = "data/staging"
 processed = "data/processed"
 final = "data/final"
 
-[reports]
+[repository_reports]
 validation = "reports/validation"
 audit = "reports/audit"
 excel = "reports/excel"
-
-[logs]
-root = "logs"

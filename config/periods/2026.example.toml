@@ -1,0 +1,13 @@
+[year]
+value = 2026
+
+[months]
+enabled = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+
+[balance]
+version = "D"
+file_pattern = "Balance_{yymm}{version}.xlsm"
+
+[manual_comparison]
+ventas_reguladas_file = "Ventas Reguladas.xlsx"
+ventas_reguladas_sheet = "Data"
