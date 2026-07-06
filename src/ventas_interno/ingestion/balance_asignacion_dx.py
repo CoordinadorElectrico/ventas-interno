@@ -322,14 +322,10 @@ def _validate_period(year: int, month: int) -> None:
         raise InvalidPeriodError(f"El mes debe ser entero. Valor recibido: {month!r}")
 
     if year < 2000 or year > 2100:
-        raise InvalidPeriodError(
-            f"Año fuera de rango esperado para el proceso: {year}"
-        )
+        raise InvalidPeriodError(f"Año fuera de rango esperado para el proceso: {year}")
 
     if month < 1 or month > 12:
-        raise InvalidPeriodError(
-            f"Mes inválido. Debe estar entre 1 y 12. Valor recibido: {month}"
-        )
+        raise InvalidPeriodError(f"Mes inválido. Debe estar entre 1 y 12. Valor recibido: {month}")
 
 
 def _validate_sheet_exists(workbook_path: Path, sheet_name: str) -> None:
@@ -360,8 +356,7 @@ def _validate_sheet_exists(workbook_path: Path, sheet_name: str) -> None:
         )
     except Exception as exc:
         raise AsignacionDxIngestionError(
-            f"No fue posible abrir el archivo Balance: {workbook_path}. "
-            f"Detalle: {exc}"
+            f"No fue posible abrir el archivo Balance: {workbook_path}. Detalle: {exc}"
         ) from exc
 
     try:
@@ -415,8 +410,7 @@ def _read_excel_sheet_with_header(
         )
     except Exception as exc:
         raise AsignacionDxIngestionError(
-            f"No fue posible leer la hoja '{sheet_name}' desde {workbook_path.name}. "
-            f"Detalle: {exc}"
+            f"No fue posible leer la hoja '{sheet_name}' desde {workbook_path.name}. Detalle: {exc}"
         ) from exc
 
     if df.empty:
