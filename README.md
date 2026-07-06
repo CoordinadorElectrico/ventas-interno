@@ -1,131 +1,165 @@
 # ventas-interno
 
-Sistema interno para automatizar el procesamiento de **Ventas Interno / Ventas Reguladas** a partir de los Balances mensuales definitivos del Coordinador Eléctrico Nacional.
+> Sistema interno para automatizar, validar y documentar el procesamiento mensual de **Ventas Reguladas** y **Ventas SEN** a partir de insumos oficiales del Coordinador Eléctrico Nacional.
 
-El proyecto transforma un proceso manual o semimanual —basado en archivos Excel, copias, pegados, fórmulas y revisiones visuales— en un flujo **reproducible, trazable, auditable y mantenible**.
+`ventas-interno` transforma un proceso operacional basado en Excel, fórmulas, cruces manuales, revisiones visuales y consolidaciones mensuales en un flujo **reproducible, trazable, auditable, testeable y mantenible**.
 
----
-
-## Índice
-
-- [Estado del proyecto](#estado-del-proyecto)
-- [Alcance funcional de v0.1](#alcance-funcional-de-v01)
-- [Fuera de alcance de v0.1](#fuera-de-alcance-de-v01)
-- [Arquitectura del procesamiento](#arquitectura-del-procesamiento)
-- [Flujo regulado v0.1](#flujo-regulado-v01)
-- [Estructura del repositorio](#estructura-del-repositorio)
-- [Estructura recomendada de datos locales](#estructura-recomendada-de-datos-locales)
-- [Configuración](#configuración)
-- [Entorno Python](#entorno-python)
-- [Ejecución](#ejecución)
-- [Salidas generadas](#salidas-generadas)
-- [Validaciones y alertas](#validaciones-y-alertas)
-- [Pruebas](#pruebas)
-- [Calidad de código](#calidad-de-código)
-- [Flujo Git](#flujo-git)
-- [Convención de commits](#convención-de-commits)
-- [Roadmap de v0.1](#roadmap-de-v01)
-- [Principios de diseño](#principios-de-diseño)
+El proyecto está diseñado para operar con datos reales fuera del repositorio, mantener reglas de negocio versionadas, registrar alertas explícitas y producir archivos Excel anuales listos para revisión operacional.
 
 ---
 
-## Estado del proyecto
+## Tabla de contenidos
 
-Versión objetivo actual: `v0.1.0`
+- [1. Visión general](#1-visión-general)
+- [2. Estado actual](#2-estado-actual)
+- [3. Alcance funcional](#3-alcance-funcional)
+- [4. Arquitectura](#4-arquitectura)
+- [5. Flujos de procesamiento](#5-flujos-de-procesamiento)
+- [6. Estructura del repositorio](#6-estructura-del-repositorio)
+- [7. Datos locales](#7-datos-locales)
+- [8. Configuración](#8-configuración)
+- [9. Entorno Python](#9-entorno-python)
+- [10. Ejecución operativa](#10-ejecución-operativa)
+- [11. Salidas generadas](#11-salidas-generadas)
+- [12. Alertas y trazabilidad](#12-alertas-y-trazabilidad)
+- [13. Validaciones](#13-validaciones)
+- [14. Pruebas](#14-pruebas)
+- [15. Calidad de código](#15-calidad-de-código)
+- [16. Flujo Git](#16-flujo-git)
+- [17. Convención de commits](#17-convención-de-commits)
+- [18. Checklist operacional](#18-checklist-operacional)
+- [19. Roadmap](#19-roadmap)
+- [20. Principios de diseño](#20-principios-de-diseño)
+- [21. Seguridad y confidencialidad](#21-seguridad-y-confidencialidad)
 
-Estado funcional actual:
+---
+
+## 1. Visión general
+
+El objetivo del proyecto es reemplazar tareas manuales o semimanuales por pipelines controlados, donde cada salida pueda responder:
+
+1. **De dónde viene el dato.**
+2. **Qué transformación recibió.**
+3. **Qué regla de negocio se aplicó.**
+4. **Qué alertas o excepciones quedaron pendientes.**
+5. **Cómo reproducir exactamente el resultado.**
+
+El sistema no busca copiar una planilla Excel. Busca convertir Excel en **entrada y salida operacional**, pero no en el núcleo lógico del proceso.
+
+---
+
+## 2. Estado actual
 
 | Componente | Estado |
-|---|---|
-| Estructura base del proyecto | Completado |
-| Configuración base | Completado |
-| Ingesta de hoja `Asignación DX` | Completado |
-| Normalización de regulados | Completado |
-| Homologación de empresa | Completado |
-| Homologación de grupo de empresas | Completado |
-| Homologación de suministrador | Completado |
-| Cálculo `VENTAR` | Completado |
-| Regla estructural empresa `0` | Completado |
-| Reglas especiales configurables | Completado |
-| Salida Excel anual oficial | Completado |
-| Hoja `resumen_envio` | Completado |
-| Hoja `alertas` | Completado |
-| Hoja `diccionarios` | Completado |
-| CLI operativa por mes y rango de meses | Completado |
-| Pruebas unitarias e integración | Completado |
-| Comparación automática contra archivo manual | Pendiente |
-| Auditoría formal de ejecución | Pendiente |
-| Release formal `v0.1.0` | Pendiente |
+|---|---:|
+| Estructura base Python | Completado |
+| Configuración TOML | Completado |
+| Flujo Ventas Reguladas | Completado |
+| Flujo Ventas SEN | Completado |
+| CLI mensual y por rango | Completado |
+| Excel anual acumulativo | Completado |
+| Resúmenes operacionales | Completado |
+| Alertas operacionales | Completado |
+| Diccionarios versionables | Completado |
+| Pruebas unitarias | Completado |
+| Pruebas de integración | En expansión |
+| Comparación automática contra archivos manuales | Pendiente |
+| Auditoría formal completa de ejecución | Pendiente |
+| Release formal versionado | Pendiente |
+
+> [!IMPORTANT]
+> El proyecto está preparado para operar con archivos reales ubicados fuera del repositorio. No se deben versionar balances, archivos productivos, salidas oficiales ni configuraciones locales sensibles.
 
 ---
 
-## Alcance funcional de v0.1
+## 3. Alcance funcional
 
-La versión `v0.1` automatiza exclusivamente la parte de **ventas reguladas**.
+### 3.1 Ventas Reguladas
+
+El flujo de Ventas Reguladas automatiza:
+
+- lectura del Balance mensual definitivo;
+- extracción de hoja `Asignación DX`;
+- lectura de encabezados desde fila operacional;
+- normalización de columnas y tipos;
+- homologación de empresa;
+- homologación de grupo de empresas;
+- homologación de suministrador;
+- cálculo `VENTAR`;
+- reglas especiales configurables;
+- generación de archivo anual `ventas_reguladas_YYYY.xlsx`;
+- generación de hojas operacionales;
+- validaciones y alertas;
+- acumulación anual con reemplazo controlado de meses existentes.
+
+### 3.2 Ventas SEN
+
+El flujo de Ventas SEN consolida registros regulados y libres para producir el archivo anual `Ventas_SEN_YYYY.xlsx`.
 
 Incluye:
 
-- Lectura del Balance mensual definitivo `Balance_YYMMD.xlsm`.
-- Extracción de la hoja `Asignación DX`.
-- Lectura de encabezados desde fila 4.
-- Normalización de datos regulados.
-- Homologación de:
-  - empresa;
-  - grupo de empresas;
-  - suministrador.
-- Cálculo `VENTAR`.
-- Regla estructural para empresa homologada igual a `0`.
-- Reglas especiales configurables por TOML.
-- Generación de Excel anual oficial acumulativo.
-- Generación de hoja `ventas_reguladas`.
-- Generación de hoja `resumen_envio`.
-- Generación de hoja `alertas`.
-- Generación de hoja `diccionarios`.
-- Generación de CSV técnico cuando corresponde.
-- Validaciones básicas y alertas operacionales.
-- CLI para ejecución mensual o por rango de meses.
-- Pruebas automatizadas sin balances reales.
+- lectura de ventas reguladas anuales;
+- construcción de registros `R`;
+- lectura de `ENS Mercado Libre`;
+- filtrado de filas fuente `Tipo = LIBRE`;
+- descarte de filas fuente `Tipo = REGULADO`;
+- lectura de Tablas Conversión;
+- enriquecimiento de región, sector, subsector y punto de conexión;
+- lectura de Balance Físico;
+- clasificación final de libres como `L` o `L_D`;
+- lectura de Formato Clientes Contratos Dx;
+- asignación de `ID_PC`;
+- aplicación de diccionarios;
+- generación de resúmenes y alertas;
+- manejo auditable de casos especiales.
+
+### 3.3 Casos especiales soportados
+
+#### MWh inválido en ENS Mercado Libre
+
+Cuando una fila `LIBRE` del ENS trae `MWh` no convertible, por ejemplo valores truncados tipo `1.75E`, el pipeline no intenta inferir el exponente. Aplica una corrección determinística desde Balance Físico:
+
+```text
+ENS.Clave = Balance Físico.clave_medidor
+MWh corregido = Balance Físico.medida3 / (-1000)
+```
+
+Cada corrección queda registrada en la hoja `alertas` con trazabilidad de clave, valor original ENS, `medida3`, MWh corregido, año, mes y fila interna.
+
+#### Libres sin clasificación L/L_D en Balance Físico
+
+Cuando una fila libre no encuentra clasificación final `L` o `L_D` en Balance Físico:
+
+- no se incorpora a la hoja oficial `DATA`, porque `DATA` exige tipo final válido;
+- se conserva el registro completo en la hoja auxiliar `libres_sin_tipo_balance`;
+- se deja `TIPO` vacío;
+- se registra alerta para revisión operacional.
+
+Esto permite revisar y corregir manualmente la fuente cuando corresponda, sin contaminar el archivo oficial con registros incompletos.
 
 ---
 
-## Fuera de alcance de v0.1
+## 4. Arquitectura
 
-La versión `v0.1` no incluye:
+El proyecto separa responsabilidades por capas.
 
-- Clientes libres.
-- Archivo `ENS Mercado Libre`.
-- Tablas de conversión de clientes libres.
-- Balance Físico para clasificación `L` / `L_D`.
-- Archivo completo `Ventas_SEN_yyyy.xlsx`.
-- Power BI.
-- Streamlit.
-- PostgreSQL.
-- FastAPI.
-- Automatización de publicación web.
-- Comparación productiva final contra todas las variantes históricas del proceso manual.
-- Auditoría corporativa completa de ejecución.
+| Capa | Paquete | Responsabilidad |
+|---|---|---|
+| Ingesta | `ventas_interno.ingestion` | Lee archivos fuente y extrae datos con contrato mínimo. |
+| Staging | `ventas_interno.staging` | Normaliza nombres, tipos y estructuras intermedias. |
+| Negocio | `ventas_interno.business` | Aplica reglas de negocio, homologaciones y cálculos. |
+| Validación | `ventas_interno.validation` | Ejecuta controles estructurales y operacionales. |
+| Salidas | `ventas_interno.outputs` | Genera Excel, hojas auxiliares, alertas y resúmenes. |
+| Pipelines | `ventas_interno.pipelines` | Orquesta flujos completos por proceso. |
+| CLI | `ventas_interno.cli` | Expone comandos reproducibles para operación local. |
 
----
-
-## Arquitectura del procesamiento
-
-El proyecto se organiza por capas para evitar mezclar responsabilidades.
-
-| Capa | Responsabilidad |
-|---|---|
-| `ingestion` | Lee archivos fuente y extrae datos crudos. |
-| `staging` | Normaliza nombres, tipos, estructura y contrato de datos. |
-| `business` | Aplica reglas de negocio, cálculos y excepciones configurables. |
-| `validation` | Ejecuta controles de calidad, consistencia y alertas operacionales. |
-| `outputs` | Genera salidas oficiales, técnicas y hojas auxiliares. |
-| `pipelines` | Orquesta el flujo completo de procesamiento. |
-| `cli` | Expone comandos operativos para ejecución local. |
-
-Separar estas capas permite que el proceso sea mantenible, testeable y auditable. El Excel queda como insumo o salida, no como núcleo lógico del cálculo.
+La separación evita mezclar lectura de archivos, reglas de negocio, validaciones y escritura de Excel en una misma función.
 
 ---
 
-## Flujo regulado v0.1
+## 5. Flujos de procesamiento
+
+### 5.1 Flujo Ventas Reguladas
 
 ```text
 Balance_YYMMD.xlsm
@@ -147,25 +181,52 @@ ventas_reguladas_YYYY.xlsx
     └─ diccionarios
 ```
 
-Flujo lógico resumido:
+### 5.2 Flujo Ventas SEN
 
-1. Se lee el Balance mensual definitivo.
-2. Se extrae la hoja `Asignación DX`.
-3. Se normalizan columnas, tipos y metadatos.
-4. Se homologan empresa, grupo de empresas y suministrador.
-5. Se calcula `VENTAR`.
-6. Se actualiza el Excel anual acumulativo.
-7. Se recalculan `resumen_envio` y `alertas` sobre el detalle anual completo.
-8. Se escribe la salida oficial.
+```text
+ventas_reguladas_YYYY.xlsx
+        ↓
+registros R
+        ↓
+ENS Mercado Libre
+        ↓
+filas fuente LIBRE
+        ↓
+corrección MWh especial desde Balance Físico, si aplica
+        ↓
+DATA libre intermedia con TIPO = LIBRE
+        ↓
+Tablas Conversión
+        ↓
+Balance Físico
+        ↓
+TIPO final L / L_D
+        ↓
+Formato Clientes Contratos Dx
+        ↓
+ID_PC
+        ↓
+diccionarios
+        ↓
+Ventas_SEN_YYYY.xlsx
+    ├─ DATA
+    ├─ resumen_tipo_mes
+    ├─ resumen_detallado
+    ├─ alertas
+    ├─ diccionario
+    └─ libres_sin_tipo_balance
+```
 
 ---
 
-## Estructura del repositorio
+## 6. Estructura del repositorio
 
 ```text
 ventas-interno/
 ├── config/
 │   ├── runs/
+│   │   ├── regulados_2026.example.toml
+│   │   └── ventas_sen_2026.example.toml
 │   ├── periods/
 │   ├── homologation.regulados.toml
 │   └── ventar.regulados.toml
@@ -181,10 +242,10 @@ ventas-interno/
 │       ├── staging/
 │       └── validation/
 ├── tests/
+│   ├── fixtures/
 │   ├── integration/
 │   ├── regression/
-│   ├── unit/
-│   └── fixtures/
+│   └── unit/
 ├── CHANGELOG.md
 ├── README.md
 ├── pyproject.toml
@@ -194,97 +255,77 @@ ventas-interno/
 
 ---
 
-## Datos reales
+## 7. Datos locales
 
-Los datos reales no deben guardarse dentro del repositorio.
-
-No se deben subir a GitHub:
-
-- Balances reales.
-- Archivos `Ventas Reguladas.xlsx`.
-- Archivos Excel productivos.
-- Reportes generados.
-- Logs de ejecución.
-- Archivos con RUT, clientes, suministradores o información sensible.
-- Outputs oficiales, preliminares o temporales.
-- Configuraciones locales con rutas personales o corporativas.
-
-La carpeta recomendada para datos reales es externa al repositorio:
-
-```text
-C:\Trabajo\ventas-interno-data
-```
-
-El repositorio debe contener código, documentación, configuración versionable y pruebas. Los datos reales deben permanecer fuera del control de versiones.
-
----
-
-## Estructura recomendada de datos locales
+Los datos reales deben mantenerse fuera del repositorio.
 
 ```text
 C:\Trabajo\ventas-interno-data
 ├── inputs
-│   ├── 2026
-│   │   ├── 01
-│   │   ├── 02
-│   │   ├── 03
-│   │   ├── 04
-│   │   ├── 05
-│   │   ├── 06
-│   │   ├── 07
-│   │   ├── 08
-│   │   ├── 09
-│   │   ├── 10
-│   │   ├── 11
-│   │   └── 12
-│   └── 2027
+│   └── 2026
+│       ├── 01
+│       ├── 02
+│       ├── 03
+│       ├── 04
+│       ├── 05
+│       ├── 06
+│       ├── 07
+│       ├── 08
+│       ├── 09
+│       ├── 10
+│       ├── 11
+│       └── 12
 ├── manual_reference
 │   └── 2026
 ├── outputs
-│   ├── 2026
-│   └── 2027
+│   └── 2026
 ├── validation
 ├── audit
 └── logs
 ```
 
-Ejemplo de insumos reales para 2026:
+### 7.1 Insumos esperados por mes
+
+Ejemplo para enero 2026:
 
 ```text
 C:\Trabajo\ventas-interno-data\inputs\2026\01\Balance_2601D.xlsm
-C:\Trabajo\ventas-interno-data\inputs\2026\02\Balance_2602D.xlsm
-C:\Trabajo\ventas-interno-data\inputs\2026\03\Balance_2603D.xlsm
-C:\Trabajo\ventas-interno-data\inputs\2026\04\Balance_2604D.xlsm
-C:\Trabajo\ventas-interno-data\inputs\2026\05\Balance_2605D.xlsm
+C:\Trabajo\ventas-interno-data\inputs\2026\01\07_ENS_Mercado_Libre_2601.xlsx
+C:\Trabajo\ventas-interno-data\inputs\2026\01\01_Tablas_conversión_2601.xlsm
+C:\Trabajo\ventas-interno-data\inputs\2026\01\Formato_Clientes_Contratos_Dx_2601.xlsx
 ```
 
-Referencia manual histórica para validación visual:
+Ejemplo para febrero 2026:
 
 ```text
-C:\Trabajo\ventas-interno-data\manual_reference\2026\Ventas Reguladas.xlsx
+C:\Trabajo\ventas-interno-data\inputs\2026\02\Balance_2602D.xlsm
+C:\Trabajo\ventas-interno-data\inputs\2026\02\07_ENS_Mercado_Libre_2602.xlsx
+C:\Trabajo\ventas-interno-data\inputs\2026\02\01_Tablas_conversión_2602.xlsm
+C:\Trabajo\ventas-interno-data\inputs\2026\02\Formato_Clientes_Contratos_Dx_2602.xlsx
 ```
 
-Salida anual oficial generada por el proceso:
+### 7.2 Salidas esperadas
 
 ```text
 C:\Trabajo\ventas-interno-data\outputs\2026\ventas_reguladas_2026.xlsx
+C:\Trabajo\ventas-interno-data\outputs\2026\Ventas_SEN_2026.xlsx
 ```
 
 ---
 
-## Configuración
+## 8. Configuración
 
-El proyecto usa archivos TOML para separar configuración de código.
+El proyecto usa TOML para mantener reglas y rutas fuera del código.
 
-Configuraciones relevantes:
+| Archivo | Propósito | Versionable |
+|---|---|---:|
+| `config/homologation.regulados.toml` | Homologaciones reguladas. | Sí |
+| `config/ventar.regulados.toml` | Reglas `VENTAR`. | Sí |
+| `config/runs/regulados_YYYY.local.toml` | Corrida local de regulados. | No |
+| `config/runs/ventas_sen_YYYY.local.toml` | Corrida local de Ventas SEN. | No |
+| `config/runs/*.example.toml` | Plantillas de configuración. | Sí |
 
-| Archivo | Propósito |
-|---|---|
-| `config/homologation.regulados.toml` | Diccionarios de homologación regulada. |
-| `config/ventar.regulados.toml` | Reglas de cálculo `VENTAR`. |
-| `config/runs/*.local.toml` | Configuraciones locales de corrida. No se versionan. |
-
-Los archivos locales se excluyen mediante `.gitignore`:
+Los archivos locales se excluyen del repositorio:
 
 ```text
 /config/*.local.toml
@@ -293,38 +334,33 @@ Los archivos locales se excluyen mediante `.gitignore`:
 /config/runs/*.private.toml
 ```
 
-### Regla VENTAR vigente
+### 8.1 Regla VENTAR vigente
 
-La regla estándar es:
+Regla estándar:
 
 ```text
 VENTAR = kWh Punto Suministro / 1000
 Tipo Cálculo = C
 ```
 
-La regla estructural de empresa `0` es:
+Regla estructural para empresa homologada igual a `0`:
 
 ```text
 VENTAR = 0
 Tipo Cálculo = C
 ```
 
-Mataquito queda como cálculo `C` por defecto. Cualquier tratamiento especial debe declararse explícitamente en `config/ventar.regulados.toml`.
-
-Ejemplo de regla especial comentada para Mataquito:
-
-```toml
-# [[ventar.overrides]]
-# bloque_regulado = "SUM_MATAQUITO_A"
-# tipo_calculo = "R"
-# motivo = "Excepción Mataquito: usar Físico [KWh] con signo inverso para VENTAR."
-```
+Cualquier excepción operacional debe declararse explícitamente en configuración, no hardcodearse en el código.
 
 ---
 
-## Entorno Python
+## 9. Entorno Python
 
-El proyecto usa Python `3.12`.
+Requisito recomendado:
+
+```text
+Python 3.12
+```
 
 Crear entorno virtual:
 
@@ -338,20 +374,26 @@ Activar entorno en Windows CMD:
 .venv\Scripts\activate.bat
 ```
 
-Instalar dependencias:
+Actualizar `pip`:
 
 ```bat
 python -m pip install --upgrade pip
+```
+
+Instalar dependencias:
+
+```bat
 pip install -r requirements.txt
 ```
 
-Verificar versión:
+Verificar instalación:
 
 ```bat
 python --version
+python -m pip --version
 ```
 
-Configurar `PYTHONPATH` en Windows CMD:
+Configurar `PYTHONPATH` si la instalación editable no está activa:
 
 ```bat
 set PYTHONPATH=C:\Trabajo\ventas-interno\src
@@ -359,79 +401,101 @@ set PYTHONPATH=C:\Trabajo\ventas-interno\src
 
 ---
 
-## Ejecución
+## 10. Ejecución operativa
 
 Ubicarse en el repositorio:
 
 ```bat
 cd /d C:\Trabajo\ventas-interno
-set PYTHONPATH=C:\Trabajo\ventas-interno\src
 ```
 
-Ejecutar un mes:
+Activar entorno:
 
 ```bat
-python -m ventas_interno.cli.regulados --run-config "config\runs\regulados_2026.local.toml" --month 1 --rebuild
+.venv\Scripts\activate.bat
 ```
 
-Ejecutar rango de meses:
+### 10.1 Ventas Reguladas
+
+Ejecutar enero desde cero:
 
 ```bat
-python -m ventas_interno.cli.regulados --run-config "config\runs\regulados_2026.local.toml" --from-month 1 --to-month 5 --rebuild
+python -m ventas_interno.cli.regulados --run-config "config\runs\regulados_2026.local.toml" --month 1 --rebuild --debug
 ```
 
-Ejecutar con traceback de depuración:
+Ejecutar un mes incremental:
+
+```bat
+python -m ventas_interno.cli.regulados --run-config "config\runs\regulados_2026.local.toml" --month 2 --debug
+```
+
+Ejecutar rango:
 
 ```bat
 python -m ventas_interno.cli.regulados --run-config "config\runs\regulados_2026.local.toml" --from-month 1 --to-month 5 --rebuild --debug
 ```
 
-### Criterio de corrida oficial
+### 10.2 Ventas SEN
 
-Antes de una corrida oficial:
-
-1. Cerrar Excel si el archivo de salida está abierto.
-2. Verificar que los balances definitivos existan.
-3. Confirmar que el archivo `run-config` apunta a la carpeta correcta.
-4. Ejecutar tests completos.
-5. Respaldar la salida oficial anterior, si existe.
-6. Ejecutar con `--rebuild` cuando se requiere reconstrucción anual limpia.
-7. Revisar hojas y totales principales.
-
-Ejemplo de respaldo manual:
+Ejecutar enero desde cero:
 
 ```bat
-if exist C:\Trabajo\ventas-interno-data\outputs\2026\ventas_reguladas_2026.xlsx copy C:\Trabajo\ventas-interno-data\outputs\2026\ventas_reguladas_2026.xlsx C:\Trabajo\ventas-interno-data\outputs\2026\ventas_reguladas_2026_backup_pre_corrida.xlsx
+python -m ventas_interno.cli.ventas_sen --run-config "config\runs\ventas_sen_2026.local.toml" --month 1 --rebuild --debug
 ```
+
+Ejecutar un mes incremental:
+
+```bat
+python -m ventas_interno.cli.ventas_sen --run-config "config\runs\ventas_sen_2026.local.toml" --month 2 --debug
+```
+
+Ejecutar rango:
+
+```bat
+python -m ventas_interno.cli.ventas_sen --run-config "config\runs\ventas_sen_2026.local.toml" --from-month 1 --to-month 5 --rebuild --debug
+```
+
+### 10.3 Corrida oficial recomendada
+
+Para partir desde cero en un año:
+
+```bat
+if exist "C:\Trabajo\ventas-interno-data\outputs\2026\ventas_reguladas_2026.xlsx" del /Q "C:\Trabajo\ventas-interno-data\outputs\2026\ventas_reguladas_2026.xlsx"
+if exist "C:\Trabajo\ventas-interno-data\outputs\2026\Ventas_SEN_2026.xlsx" del /Q "C:\Trabajo\ventas-interno-data\outputs\2026\Ventas_SEN_2026.xlsx"
+```
+
+Orden recomendado:
+
+```bat
+python -m ventas_interno.cli.regulados --run-config "config\runs\regulados_2026.local.toml" --month 1 --rebuild --debug
+python -m ventas_interno.cli.ventas_sen --run-config "config\runs\ventas_sen_2026.local.toml" --month 1 --rebuild --debug
+
+python -m ventas_interno.cli.regulados --run-config "config\runs\regulados_2026.local.toml" --month 2 --debug
+python -m ventas_interno.cli.ventas_sen --run-config "config\runs\ventas_sen_2026.local.toml" --month 2 --debug
+
+python -m ventas_interno.cli.regulados --run-config "config\runs\regulados_2026.local.toml" --month 3 --debug
+python -m ventas_interno.cli.ventas_sen --run-config "config\runs\ventas_sen_2026.local.toml" --month 3 --debug
+```
+
+> [!NOTE]
+> En una corrida incremental mensual, usar `--rebuild` solo cuando se quiere reemplazar explícitamente el mes objetivo. Para una reconstrucción limpia del año, borrar salidas o ejecutar el rango con criterio controlado.
 
 ---
 
-## Salidas generadas
+## 11. Salidas generadas
 
-Archivo oficial anual:
-
-```text
-ventas_reguladas_YYYY.xlsx
-```
-
-Para 2026:
-
-```text
-C:\Trabajo\ventas-interno-data\outputs\2026\ventas_reguladas_2026.xlsx
-```
+### 11.1 `ventas_reguladas_YYYY.xlsx`
 
 Hojas esperadas:
 
-| Hoja | Descripción |
+| Hoja | Propósito |
 |---|---|
-| `ventas_reguladas` | Detalle oficial limpio. |
+| `ventas_reguladas` | Detalle oficial regulado. |
 | `resumen_envio` | Matriz operacional por `GRUPO_EMPRESAS` y `MES`. |
-| `alertas` | Alertas operacionales agregadas. |
+| `alertas` | Alertas operacionales reguladas. |
 | `diccionarios` | Diccionarios usados en la corrida. |
 
-### Hoja `ventas_reguladas`
-
-Columnas oficiales esperadas:
+Columnas oficiales principales:
 
 ```text
 AÑO
@@ -449,73 +513,66 @@ VENTAR
 Tipo Cálculo
 ```
 
-Esta hoja no debe contener:
+### 11.2 `Ventas_SEN_YYYY.xlsx`
 
-- `source_file`;
-- `source_path`;
-- `source_sheet`;
-- `source_row`;
-- rutas locales;
-- columnas técnicas de staging;
-- hojas auxiliares de debugging.
+Hojas esperadas:
 
-### Hoja `resumen_envio`
+| Hoja | Propósito |
+|---|---|
+| `DATA` | Detalle oficial consolidado `R`, `L`, `L_D`. |
+| `resumen_tipo_mes` | Resumen mensual por tipo. |
+| `resumen_detallado` | Resumen operacional ampliado. |
+| `alertas` | Alertas estructurales y operacionales. |
+| `diccionario` | Diccionarios aplicados. |
+| `libres_sin_tipo_balance` | Registros libres sin clasificación `L/L_D` en Balance Físico. |
 
-La hoja `resumen_envio` replica la tabla dinámica operacional:
-
-- filas por `GRUPO_EMPRESAS`;
-- columnas por `MES`;
-- valores como suma de `Físico [KWh]`;
-- columna `Total general`;
-- fila `Total general`.
-
-En esta hoja se excluyen grupos inválidos como:
-
-- vacío;
-- `0`;
-- `ERROR`;
-- `NO_HOMOLOG`;
-- `SIN_HOMOLOG`;
-- variantes equivalentes.
-
-La exclusión aplica solo a `resumen_envio`. El detalle oficial permanece completo.
-
-### Hoja `alertas`
-
-La hoja `alertas` existe aunque no haya alertas. Las reglas se calculan sobre el detalle anual completo.
-
-Columnas principales:
+La hoja `DATA` solo debe contener tipos finales válidos:
 
 ```text
-AÑO
-MES
-Bloque Regulado
-EMPRESA
-kWh Punto Suministro
-Físico [KWh]
-Físico Invertido [KWh]
-Diferencia [KWh]
-Diferencia [%]
-Severidad
-Regla
-Mensaje
+R
+L
+L_D
 ```
 
-### Hoja `diccionarios`
+No debe contener:
 
-La hoja `diccionarios` registra los diccionarios usados por la corrida:
-
-- `empresa_by_bloque_regulado`;
-- `grupo_by_bloque_regulado`;
-- `suministrador_by_origen`.
+```text
+LIBRE
+REGULADO
+vacío
+```
 
 ---
 
-## Validaciones y alertas
+## 12. Alertas y trazabilidad
 
-El proceso implementa validaciones operacionales sobre el detalle anual.
+Las alertas se escriben en hojas Excel y permiten revisar casos que no bloquean necesariamente la generación del archivo.
 
-Reglas actuales:
+### 12.1 Alertas Ventas SEN relevantes
+
+| Código | Severidad | Descripción |
+|---|---|---|
+| `ENS_MWH_CORRECTED_FROM_BALANCE_FISICO_MEDIDA3` | `ADVERTENCIA` | `MWh` inválido en ENS corregido desde `Balance Físico.medida3 / (-1000)`. |
+| `BALANCE_FISICO_CLAVE_MATCH_CASE_INSENSITIVE` | `ADVERTENCIA` | Clasificación resuelta con búsqueda especial sin sensibilidad a mayúsculas/minúsculas. |
+| `BALANCE_FISICO_TIPO_NOT_FOUND_RECORD_HELD` | `ADVERTENCIA` | Registro libre no incorporado a `DATA`; queda completo en `libres_sin_tipo_balance`. |
+
+### 12.2 Hoja `libres_sin_tipo_balance`
+
+Esta hoja existe para revisión operacional. Contiene registros libres que no tienen clasificación final `L` o `L_D`.
+
+Criterio:
+
+- conservar el registro completo;
+- dejar `TIPO` vacío;
+- no incorporarlo en `DATA`;
+- dejar alerta asociada;
+- permitir corrección manual posterior si se identifica el match correcto.
+
+---
+
+## 13. Validaciones
+
+### 13.1 Validaciones reguladas
 
 | Regla | Severidad | Descripción |
 |---|---|---|
@@ -523,11 +580,23 @@ Reglas actuales:
 | `FISICO_INVERTIDO_MAYOR_KWH` | `ERROR` | El físico invertido supera el total de kWh. |
 | `DIFERENCIA_RELATIVA_MAYOR_3_PCT` | `ADVERTENCIA` | La diferencia relativa supera el umbral operativo de 3%. |
 
-Las alertas no reemplazan la revisión profesional del resultado. Sirven como mecanismo temprano de control para detectar inconsistencias, casos atípicos o problemas de homologación/cálculo.
+### 13.2 Validaciones Ventas SEN
+
+El flujo valida:
+
+- columnas oficiales;
+- tipos permitidos;
+- año y mes;
+- energía numérica;
+- retiro numérico;
+- duplicados inconsistentes en lookups;
+- ausencia de `LIBRE` intermedio en salida final;
+- estructura mínima de hojas auxiliares;
+- integridad de diccionarios y alertas.
 
 ---
 
-## Pruebas
+## 14. Pruebas
 
 Ejecutar todas las pruebas:
 
@@ -547,7 +616,7 @@ Ejecutar pruebas de integración:
 pytest tests\integration
 ```
 
-Ejecutar pruebas específicas:
+Pruebas relevantes por dominio:
 
 ```bat
 pytest tests\unit\test_ingesta_asignacion_dx.py
@@ -555,21 +624,27 @@ pytest tests\unit\test_normalizacion_regulados.py
 pytest tests\unit\test_reglas_ventar.py
 pytest tests\unit\test_output_regulados.py
 pytest tests\unit\test_validation_regulados.py
+pytest tests\unit\test_ingesta_ens_mercado_libre.py
+pytest tests\unit\test_ingesta_balance_fisico.py
+pytest tests\unit\test_ventas_sen_libres.py
+pytest tests\unit\test_ventas_sen_tipo_libre.py
+pytest tests\unit\test_flujo_ventas_sen.py
+pytest tests\unit\test_output_ventas_sen.py
 ```
 
-Las pruebas no usan balances reales. Los casos unitarios deben trabajar con datos sintéticos o fixtures controlados.
+Las pruebas no deben depender de balances reales ni de rutas locales personales. Deben usar fixtures sintéticos o datos controlados.
 
 ---
 
-## Calidad de código
+## 15. Calidad de código
 
-Ejecutar revisión con Ruff:
+Ejecutar Ruff:
 
 ```bat
 ruff check src tests
 ```
 
-Aplicar correcciones automáticas cuando corresponda:
+Aplicar correcciones automáticas:
 
 ```bat
 ruff check src tests --fix
@@ -581,7 +656,7 @@ Verificar formato:
 ruff format --check src tests
 ```
 
-Formatear código:
+Formatear:
 
 ```bat
 ruff format src tests
@@ -590,49 +665,27 @@ ruff format src tests
 Secuencia recomendada antes de commit:
 
 ```bat
+ruff check src tests --fix
+ruff format src tests
 ruff check src tests
-ruff format --check src tests
-pytest
+pytest tests\unit
 ```
 
 ---
 
-## Flujo Git
+## 16. Flujo Git
 
-El proyecto usa un flujo simple de ramas:
+Ramas recomendadas:
 
 | Rama | Uso |
 |---|---|
 | `main` | Versiones estables liberadas. |
 | `dev` | Integración de desarrollo. |
-| `feat/*` | Desarrollo por funcionalidad. |
+| `feat/*` | Desarrollo de funcionalidades. |
 | `fix/*` | Correcciones puntuales. |
-| `release/*` | Preparación de versiones. |
+| `release/*` | Preparación de versión. |
 
-Las ramas `feat/*` deben salir desde `dev` y volver a `dev` mediante Pull Request.
-
-Ejemplos de ramas:
-
-```text
-feat/ingesta-asignacion-dx
-feat/normalizacion-regulados
-feat/reglas-ventar
-feat/validaciones-regulados
-feat/salida-anual-regulados
-feat/alertas-operacionales
-```
-
-Archivos que no deben agregarse al commit:
-
-- outputs locales;
-- balances reales;
-- archivos Excel productivos;
-- archivos `*.local.toml`;
-- logs;
-- respaldos manuales;
-- archivos temporales de Excel.
-
-Verificar antes de commit:
+Verificaciones antes de commit:
 
 ```bat
 git status --short
@@ -640,96 +693,122 @@ git diff --stat
 git diff --check
 ```
 
+No usar commits masivos sin revisar. Evitar agregar outputs, datos reales o archivos locales.
+
 ---
 
-## Convención de commits
+## 17. Convención de commits
 
-El proyecto usa una convención simple inspirada en Conventional Commits.
-
-Ejemplos:
+Convención recomendada:
 
 ```text
-docs: actualizar README de ventas reguladas
-feat: implementar lectura de hoja Asignación DX
-feat: implementar homologación de regulados
-feat: agregar alertas operacionales a ventas reguladas
-test: agregar pruebas de reglas VENTAR
-test: agregar pruebas de salida Excel regulada
-fix: corregir formato de columnas en hoja alertas
-chore: ordenar gitignore
+feat: agregar corrección MWh desde Balance Físico
+feat: incorporar hoja libres sin tipo balance
+fix: corregir validación de TIPO libre
+test: agregar pruebas de flujo Ventas SEN
+docs: actualizar README operativo
+chore: ordenar configuración local de ejemplo
 ```
 
----
+Prefijos habituales:
 
-## Roadmap de v0.1
-
-| Etapa | Estado |
+| Prefijo | Uso |
 |---|---|
+| `feat` | Nueva funcionalidad. |
+| `fix` | Corrección de error. |
+| `test` | Pruebas. |
+| `docs` | Documentación. |
+| `refactor` | Cambio interno sin modificar comportamiento. |
+| `chore` | Mantenimiento. |
+
+---
+
+## 18. Checklist operacional
+
+Antes de correr:
+
+- cerrar Excel;
+- activar `.venv`;
+- verificar `git status --short`;
+- confirmar archivos fuente del mes;
+- confirmar `run-config`;
+- ejecutar tests relevantes;
+- respaldar salidas si corresponde.
+
+Después de correr:
+
+- revisar que el comando terminó sin traceback;
+- abrir archivo Excel generado;
+- revisar `DATA` o `ventas_reguladas`;
+- revisar resúmenes;
+- revisar `alertas`;
+- revisar `libres_sin_tipo_balance`, si existe;
+- validar totales principales;
+- documentar diferencias relevantes.
+
+---
+
+## 19. Roadmap
+
+| Hito | Estado |
+|---|---:|
 | Bootstrap del proyecto | Completado |
-| Configuración base | Completado |
-| Ingesta `Asignación DX` | Completado |
-| Normalización regulados | Completado |
-| Homologación de empresa | Completado |
-| Homologación de grupo de empresas | Completado |
-| Homologación de suministrador | Completado |
-| Cálculo `VENTAR` | Completado |
-| Reglas especiales configurables | Completado |
-| Validaciones básicas | Completado |
-| Alertas operacionales | Completado |
-| Salida Excel anual oficial | Completado |
-| Hoja `resumen_envio` | Completado |
-| Hoja `diccionarios` | Completado |
-| CLI operativa | Completado |
-| Comparación automática contra referencia manual | Pendiente |
+| Ventas Reguladas v0.1 | Completado |
+| Excel anual regulado | Completado |
+| Alertas reguladas | Completado |
+| Ventas SEN | Completado |
+| Corrección MWh desde Balance Físico | Completado |
+| Hoja `libres_sin_tipo_balance` | Completado |
+| Tests unitarios principales | Completado |
+| Comparación automática contra proceso manual | Pendiente |
 | Auditoría formal de ejecución | Pendiente |
-| Release `v0.1.0` | Pendiente |
+| Empaquetado/release formal | Pendiente |
+| Documentación técnica extendida | Pendiente |
+| Reportes de diferencias | Pendiente |
 
 ---
 
-## Criterio de cierre de v0.1.0
+## 20. Principios de diseño
 
-La versión `v0.1.0` podrá cerrarse cuando se cumplan estas condiciones:
+El proyecto se rige por estos principios:
 
-- Tests completos pasan correctamente.
-- Corrida anual oficial se ejecuta sin errores.
-- Excel oficial contiene las hojas esperadas.
-- Las columnas oficiales coinciden con el contrato definido.
-- El archivo oficial no contiene rutas locales ni columnas técnicas.
-- La hoja `resumen_envio` presenta totales coherentes.
-- La hoja `alertas` queda revisada.
-- Los resultados son comparados contra el proceso manual vigente.
-- Las diferencias relevantes quedan explicadas o corregidas.
-- La configuración local sensible queda fuera de Git.
-- No se versionan outputs productivos ni archivos temporales.
-- El commit de cierre queda etiquetado con tag formal.
+1. **Reproducibilidad**: el mismo insumo y configuración deben generar el mismo resultado.
+2. **Trazabilidad**: cada excepción debe dejar evidencia.
+3. **Separación de responsabilidades**: cada capa debe hacer una sola cosa.
+4. **Datos reales fuera del repositorio**: el repositorio contiene código y documentación, no información productiva.
+5. **Validación explícita**: los errores deben ser detectables y explicables.
+6. **Excel como frontera, no como motor**: Excel es entrada/salida, no la lógica central.
+7. **Configuración antes que hardcode**: reglas especiales deben vivir en TOML o diccionarios controlados.
+8. **Auditoría operacional**: una alerta no es ruido; es evidencia para revisión.
 
 ---
 
-## Principios de diseño
+## 21. Seguridad y confidencialidad
 
-El proyecto no busca replicar mecánicamente una planilla Excel.
+Este es un proyecto interno. No publicar ni versionar:
 
-El objetivo es separar claramente:
+- balances reales;
+- archivos ENS;
+- Tablas Conversión reales;
+- Formatos Clientes Contratos Dx reales;
+- archivos de salida productivos;
+- rutas personales o corporativas sensibles;
+- RUT;
+- clientes;
+- suministradores;
+- logs con información sensible;
+- configuraciones `*.local.toml` o `*.private.toml`.
 
-- datos crudos;
-- datos normalizados;
-- homologaciones;
-- reglas de negocio;
-- cálculos;
-- validaciones;
-- reportes;
-- evidencia de auditoría.
+El repositorio debe contener solamente:
 
-Excel puede seguir existiendo como entrada o salida, pero no debe ser el núcleo lógico del sistema.
-
-El criterio técnico principal es que cada resultado pueda responder tres preguntas:
-
-1. ¿De dónde viene?
-2. ¿Qué regla se le aplicó?
-3. ¿Cómo se puede reproducir?
+- código fuente;
+- pruebas sintéticas;
+- documentación;
+- configuración versionable sin secretos;
+- plantillas de ejemplo.
 
 ---
 
 ## Licencia y uso
 
-Proyecto interno. No publicar datos reales, rutas productivas, configuraciones privadas ni archivos sensibles en repositorios públicos o compartidos fuera del entorno autorizado.
+Proyecto interno para uso autorizado. La publicación, distribución o carga de datos reales a repositorios externos queda fuera del alcance permitido del proyecto.

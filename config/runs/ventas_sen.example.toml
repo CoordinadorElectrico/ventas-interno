@@ -1,0 +1,240 @@
+# -----------------------------------------------------------------------------
+# Ejemplo de configuración Ventas SEN
+# -----------------------------------------------------------------------------
+# Este archivo SÍ se versiona en Git.
+#
+# Reglas:
+# - No usar rutas locales reales de un usuario.
+# - No guardar diccionarios completos dentro del TOML.
+# - No depender de nombres de archivo "perfectos".
+# - Cada mes debe declarar explícitamente sus archivos fuente reales.
+# - Para ejecutar localmente, copiar este archivo como:
+#
+#   config/runs/ventas_sen_YYYY.local.toml
+#
+# y completar las rutas reales.
+# -----------------------------------------------------------------------------
+
+[run]
+year = 2026
+name = "ventas_sen_2026_example"
+description = "Plantilla de corrida Ventas SEN con manifiesto mensual explícito."
+
+
+[paths]
+inputs_dir = "C:/RUTA/A/ventas-interno-data/inputs/2026"
+outputs_dir = "C:/RUTA/A/ventas-interno-data/outputs/2026"
+
+ventas_reguladas_path = "C:/RUTA/A/ventas-interno-data/outputs/2026/ventas_reguladas_2026.xlsx"
+output_path = "C:/RUTA/A/ventas-interno-data/outputs/2026/Ventas_SEN_2026.xlsx"
+
+diccionarios_dir = "C:/RUTA/A/ventas-interno-data/inputs/diccionarios"
+
+
+[options]
+include_summaries = true
+write_alertas = true
+write_diccionario = true
+strict_missing_inputs = true
+warn_filename_month_mismatch = true
+
+
+[diccionario]
+mode = "files"
+encoding = "utf-8-sig"
+delimiter = ";"
+
+entidades_path = "C:/RUTA/A/ventas-interno-data/inputs/diccionarios/ventas_sen_entidades.csv"
+clientes_path = "C:/RUTA/A/ventas-interno-data/inputs/diccionarios/ventas_sen_clientes.csv"
+retiro_cero_path = "C:/RUTA/A/ventas-interno-data/inputs/diccionarios/ventas_sen_retiro_cero.txt"
+
+entidades_origen_column = "origen"
+entidades_homologado_column = "homologado"
+
+clientes_cliente2_column = "cliente2"
+clientes_cliente_column = "cliente"
+
+
+# -----------------------------------------------------------------------------
+# Manifiesto mensual de insumos
+# -----------------------------------------------------------------------------
+# Cada mes debe apuntar al nombre real publicado por el área fuente.
+# No renombrar archivos fuente solo para calzar con patrones.
+# -----------------------------------------------------------------------------
+
+[months.1]
+enabled = false
+status = "pending_inputs"
+year = 2026
+month = 1
+yymm = "2601"
+input_dir = "C:/RUTA/A/ventas-interno-data/inputs/2026/01"
+ens_mercado_libre = "07_ENS_Mercado_Libre_2601.xlsx"
+tablas_conversion = "01_Tablas_conversión_2601.xlsm"
+balance_fisico = "Balance_2601D.xlsm"
+formato_clientes_contratos_dx = "Formato_Clientes_Contratos_Dx_2601.xlsx"
+
+
+[months.2]
+enabled = false
+status = "pending_inputs"
+year = 2026
+month = 2
+yymm = "2602"
+input_dir = "C:/RUTA/A/ventas-interno-data/inputs/2026/02"
+ens_mercado_libre = ""
+tablas_conversion = ""
+balance_fisico = ""
+formato_clientes_contratos_dx = ""
+
+
+[months.3]
+enabled = false
+status = "pending_inputs"
+year = 2026
+month = 3
+yymm = "2603"
+input_dir = "C:/RUTA/A/ventas-interno-data/inputs/2026/03"
+ens_mercado_libre = ""
+tablas_conversion = ""
+balance_fisico = ""
+formato_clientes_contratos_dx = ""
+
+
+[months.4]
+enabled = false
+status = "pending_inputs"
+year = 2026
+month = 4
+yymm = "2604"
+input_dir = "C:/RUTA/A/ventas-interno-data/inputs/2026/04"
+ens_mercado_libre = ""
+tablas_conversion = ""
+balance_fisico = ""
+formato_clientes_contratos_dx = ""
+
+
+[months.5]
+enabled = false
+status = "pending_inputs"
+year = 2026
+month = 5
+yymm = "2605"
+input_dir = "C:/RUTA/A/ventas-interno-data/inputs/2026/05"
+ens_mercado_libre = ""
+tablas_conversion = ""
+balance_fisico = ""
+formato_clientes_contratos_dx = ""
+
+
+[months.6]
+enabled = false
+status = "pending_inputs"
+year = 2026
+month = 6
+yymm = "2606"
+input_dir = "C:/RUTA/A/ventas-interno-data/inputs/2026/06"
+ens_mercado_libre = ""
+tablas_conversion = ""
+balance_fisico = ""
+formato_clientes_contratos_dx = ""
+
+
+[months.7]
+enabled = false
+status = "pending_inputs"
+year = 2026
+month = 7
+yymm = "2607"
+input_dir = "C:/RUTA/A/ventas-interno-data/inputs/2026/07"
+ens_mercado_libre = ""
+tablas_conversion = ""
+balance_fisico = ""
+formato_clientes_contratos_dx = ""
+
+
+[months.8]
+enabled = false
+status = "pending_inputs"
+year = 2026
+month = 8
+yymm = "2608"
+input_dir = "C:/RUTA/A/ventas-interno-data/inputs/2026/08"
+ens_mercado_libre = ""
+tablas_conversion = ""
+balance_fisico = ""
+formato_clientes_contratos_dx = ""
+
+
+[months.9]
+enabled = false
+status = "pending_inputs"
+year = 2026
+month = 9
+yymm = "2609"
+input_dir = "C:/RUTA/A/ventas-interno-data/inputs/2026/09"
+ens_mercado_libre = ""
+tablas_conversion = ""
+balance_fisico = ""
+formato_clientes_contratos_dx = ""
+
+
+[months.10]
+enabled = false
+status = "pending_inputs"
+year = 2026
+month = 10
+yymm = "2610"
+input_dir = "C:/RUTA/A/ventas-interno-data/inputs/2026/10"
+ens_mercado_libre = ""
+tablas_conversion = ""
+balance_fisico = ""
+formato_clientes_contratos_dx = ""
+
+
+[months.11]
+enabled = false
+status = "pending_inputs"
+year = 2026
+month = 11
+yymm = "2611"
+input_dir = "C:/RUTA/A/ventas-interno-data/inputs/2026/11"
+ens_mercado_libre = ""
+tablas_conversion = ""
+balance_fisico = ""
+formato_clientes_contratos_dx = ""
+
+
+[months.12]
+enabled = false
+status = "pending_inputs"
+year = 2026
+month = 12
+yymm = "2612"
+input_dir = "C:/RUTA/A/ventas-interno-data/inputs/2026/12"
+ens_mercado_libre = ""
+tablas_conversion = ""
+balance_fisico = ""
+formato_clientes_contratos_dx = ""
+
+
+[sheets]
+ventas_sen_data = "DATA"
+ventas_sen_td = "TD"
+ventas_sen_resumen_tipo_mes = "resumen_tipo_mes"
+ventas_sen_resumen_detallado = "resumen_detallado"
+ventas_sen_alertas = "alertas"
+ventas_sen_diccionario = "diccionario"
+
+
+[validation]
+expected_year = 2026
+expected_months_ready = []
+allowed_tipos = ["R", "L", "L_D"]
+
+retiro_required = true
+energia2_required = true
+free_clave_required = true
+free_rutcliente_required = true
+free_punto_conexion_warning = true
+id_pc_warning = true
